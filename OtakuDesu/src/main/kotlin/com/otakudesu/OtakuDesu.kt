@@ -174,8 +174,10 @@ class OtakuDesuProvider : MainAPI() {
                     ) { referer = data })
                     found = true
                 } else {
-                    loadExtractor(link, data, subtitleCallback, callback)
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                    callback(extracted)
                     found = true
+                }
                 }
             } catch (_: Exception) {
                 // Try remaining public player and download mirrors.
