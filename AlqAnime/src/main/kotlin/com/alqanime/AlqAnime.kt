@@ -25,6 +25,8 @@ class AlqAnimeProvider : MainAPI() {
 
     override val mainPage = listOf(
         mainPageOf("/" to "Rilisan Terbaru"),
+        mainPageOf("/category/tv/" to "Anime TV"),
+        mainPageOf("/category/ova/" to "OVA"),
         mainPageOf("/page/2/" to "Rilisan Sebelumnya")
     ).flatten()
 
@@ -42,7 +44,11 @@ class AlqAnimeProvider : MainAPI() {
         val img = element.selectFirst("img") ?: return null
         val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
             .ifBlank { img.attr("data-original") }
+            .ifBlank { img.attr("data-original-src") }
+            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-cfsrc") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
     }
@@ -54,7 +60,7 @@ class AlqAnimeProvider : MainAPI() {
 
     private fun cards(doc: Document): List<Element> {
         val seen = mutableSetOf<String>()
-        return doc.select("article a[href]:has(img), .bsx a[href], .listupd a[href]:has(img), .post a[href]:has(img), a[href]:has(img)")
+        return doc.select("article a[href], .bsx a[href], .listupd a[href], .post a[href], .animepost a[href], .item a[href], a[href]:has(img)")
             .filter { a ->
                 val href = absolute(a.attr("href")) ?: return@filter false
                 val title = cardTitle(a)
@@ -101,7 +107,7 @@ class AlqAnimeProvider : MainAPI() {
         val plot = doc.selectFirst(".entry-content p, .synopsis, .description")?.text()
             ?: doc.selectFirst("meta[name=description]")?.attr("content")
         val episodes = mutableListOf<Episode>()
-        val headings = doc.select("h2, h3, h4").filter { episodeNumber(it.text()) != null }
+        val headings = doc.select("h2, h3, h4, strong, b").filter { episodeNumber(it.text()) != null }
         for (heading in headings) {
             val number = episodeNumber(heading.text()) ?: continue
             val links = linkedSetOf<String>()
@@ -128,6 +134,17 @@ class AlqAnimeProvider : MainAPI() {
             }
         }
 
+        // AlqAnime commonly publishes one post per episode/batch, with download hosts
+        // grouped under a heading. Keep the post itself as a selectable episode if
+        // the page has no separate episode-heading groups.
+        if (episodes.isEmpty()) {
+            val number = episodeNumber(title)
+            episodes.add(newEpisode(url) {
+                name = title
+                episode = number
+            })
+        }
+
         val genres = doc.select("a[rel=tag], .genre a, .genres a").map { it.text().trim() }.filter { it.isNotBlank() }.distinct()
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             posterUrl = poster
@@ -144,12 +161,39 @@ class AlqAnimeProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         var found = false
-        val links = data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.distinct()
+        val links = linkedSetOf<String>()
+        if (data.startsWith("http://") || data.startsWith("https://")) {
+            try {
+                val page = document(data)
+                page.select("a[href], iframe[src], iframe[data-src], video source[src], [data-url], [data-src]").forEach { el ->
+                    val raw = el.attr("href").ifBlank { el.attr("src") }
+                        .ifBlank { el.attr("data-src") }.ifBlank { el.attr("data-url") }.trim()
+                    val resolved = absolute(raw) ?: return@forEach
+                    val host = resolved.substringAfter("://").substringBefore("/")
+                    if (!resolved.startsWith(mainUrl) && host.contains(".") &&
+                        !host.contains("youtube") && !host.contains("facebook") &&
+                        !host.contains("twitter") && !host.contains("whatsapp") &&
+                        !host.contains("instagram")) links.add(resolved)
+                }
+            } catch (_: Exception) { }
+        } else {
+            data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.forEach(links::add)
+        }
         for (link in links) {
             try {
-                loadExtractor(link, mainUrl, subtitleCallback) { extracted ->
-                    callback(extracted)
+                if (link.contains(".m3u8", true) || link.contains(".mp4", true)) {
+                    callback(newExtractorLink(
+                        source = name,
+                        name = name,
+                        url = link,
+                        type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+                    ) { referer = data })
                     found = true
+                } else {
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                        callback(extracted)
+                        found = true
+                    }
                 }
             } catch (_: Exception) {
                 // Skip mirrors that cannot be resolved and continue with the others.
