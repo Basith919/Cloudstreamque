@@ -67,7 +67,8 @@ class SamehadakuProvider : MainAPI() {
 
     private fun isEpisodeUrl(url: String): Boolean =
         url.contains("episode", ignoreCase = true) ||
-            url.contains("-eps-", ignoreCase = true)
+            url.contains("-eps-", ignoreCase = true) ||
+            url.contains("/nonton/", ignoreCase = true)
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
