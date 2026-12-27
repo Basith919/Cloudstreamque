@@ -43,6 +43,12 @@ class AniSailProvider : MainAPI() {
         val img = element.selectFirst("img") ?: return null
         val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
             .ifBlank { img.attr("data-original") }
+            .ifBlank { img.attr("data-original-src") }
+            .ifBlank { img.attr("data-lazy") }
+            .ifBlank { img.attr("data-echo") }
+            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-cfsrc") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
@@ -161,9 +167,10 @@ class AniSailProvider : MainAPI() {
     ): Boolean {
         val page = doc(data)
         val candidates = linkedSetOf<String>()
-        page.select("iframe[src], iframe[data-src], video source[src], video[src], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
+        page.select("iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], [data-src], [data-url], [data-embed], a[href*='.mp4'], a[href*='.m3u8'], a[href*='player'], a[href*='stream'], a[href*='embed']").forEach { el ->
             val raw = el.attr("src").ifBlank { el.attr("data-src") }
-                .ifBlank { el.attr("href") }.trim()
+                .ifBlank { el.attr("data-lazy-src") }.ifBlank { el.attr("data-url") }
+                .ifBlank { el.attr("data-embed") }.ifBlank { el.attr("href") }.trim()
             val link = absolute(raw) ?: return@forEach
             if (link != data && link != mainUrl && !link.startsWith("$mainUrl/")) candidates.add(link)
         }
