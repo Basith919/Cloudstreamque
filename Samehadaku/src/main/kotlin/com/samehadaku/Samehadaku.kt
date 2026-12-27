@@ -21,16 +21,16 @@ class SamehadakuPlugin : BasePlugin() {
 
 class SamehadakuProvider : MainAPI() {
     override var name = "Samehadaku"
-    override var mainUrl = "https://samehadaku.fit"
+    override var mainUrl = "https://samehadaku.video"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
     override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = listOf(
-        mainPageOf("/daftar-anime-2/?paged=1&order=update&preview=true" to "Anime Terbaru"),
-        mainPageOf("/daftar-anime-2/?paged=1&order=popular&preview=true" to "Anime Populer"),
-        mainPageOf("/" to "Episode Terbaru")
+        mainPageOf("/" to "Episode Terbaru"),
+        mainPageOf("/anime-list-d2svk4i/" to "Daftar Anime"),
+        mainPageOf("/anime-list-d2svk4i/?order=popular" to "Anime Populer")
     ).flatten()
 
     private fun absolute(value: String?): String? {
@@ -62,7 +62,8 @@ class SamehadakuProvider : MainAPI() {
     }
 
     private fun isSamehadakuUrl(url: String): Boolean =
-        url.startsWith(mainUrl, ignoreCase = true) || url.startsWith("https://samehadaku.casa", ignoreCase = true)
+        url.startsWith(mainUrl, ignoreCase = true) || url.startsWith("https://samehadaku.casa", ignoreCase = true) ||
+            url.startsWith("https://samehadaku.fit", ignoreCase = true)
 
     private fun isEpisodeUrl(url: String): Boolean =
         url.contains("episode", ignoreCase = true) ||
@@ -120,8 +121,9 @@ class SamehadakuProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val slug = Regex("""/anime/([^/?#]+)/?""").find(url)?.groupValues?.getOrNull(1)
-        val detailUrl = if (slug != null) "$mainUrl/anime/?anime=$slug" else url
+        // Current Samehadaku uses /anime/{slug}/ for series and /nonton/{slug}/ for episodes.
+        // Keep the supplied URL; the old query-string route is no longer used.
+        val detailUrl = url
         val doc = document(detailUrl)
         val info = doc.selectFirst("h2:contains(Nonton Anime)")?.parent()
         val title = info?.selectFirst("img")?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
@@ -137,13 +139,14 @@ class SamehadakuProvider : MainAPI() {
             ".entry-content p, .desc, .synopsis, .entry-content, meta[name=description]"
         )?.let { if (it.tagName() == "meta") it.attr("content") else it.text() }
 
-        val episodeRoot = doc.selectFirst("h3:contains(List Episode)")?.parent()
-        val episodeAnchors = episodeRoot?.select("h4 > a[href]") ?: doc.select(
-            ".episodelist a[href], .eplister li a[href], .episode-list a[href], .list-episode a[href], a[href*='episode']"
+        val episodeRoot = doc.selectFirst("h2:contains(List Episode), h3:contains(List Episode)")?.parent()
+        val episodeAnchors = episodeRoot?.select("a[href]") ?: doc.select(
+            ".episodelist a[href], .eplister li a[href], .episode-list a[href], .list-episode a[href], " +
+                "a[href*='/nonton/'], a[href*='episode']"
         )
         val episodes = episodeAnchors.mapIndexedNotNull { index, anchor ->
             val episodeUrl = absolute(anchor.attr("href")) ?: return@mapIndexedNotNull null
-            if (!isSamehadakuUrl(episodeUrl)) return@mapIndexedNotNull null
+            if (!isSamehadakuUrl(episodeUrl) || !isEpisodeUrl(episodeUrl)) return@mapIndexedNotNull null
             val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
             val number = Regex("""(?i)episode\s*(\d+(?:\.\d+)?)""")
                 .find("$episodeTitle $episodeUrl")?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
@@ -209,7 +212,11 @@ class SamehadakuProvider : MainAPI() {
         }
 
         // Also support embedded player markup and direct media URLs.
-        doc.select("iframe[src], iframe[data-src], video source[src], video[src], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
+        doc.select(
+            "iframe[src], iframe[data-src], video source[src], video[src], " +
+                "a[href*='.mp4'], a[href*='.m3u8'], a[href*='putarin'], " +
+                "#server a[href], .server a[href], .player a[href], a[href*='/embed/']"
+        ).forEach { el ->
             val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }.trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
