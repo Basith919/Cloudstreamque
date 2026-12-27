@@ -17,7 +17,7 @@ class OploverzPlugin : BasePlugin() {
 
 class OploverzProvider : MainAPI() {
     override var name = "Oploverz"
-    override var mainUrl = "https://oploverz.sbs"
+    override var mainUrl = "https://oploverz.xin"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = true
