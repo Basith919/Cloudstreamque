@@ -25,7 +25,8 @@ class AniSailProvider : MainAPI() {
 
     override val mainPage = listOf(
         mainPageOf("/" to "Episode Terbaru"),
-        mainPageOf("/anime" to "Daftar Anime"),
+        mainPageOf("/anime/" to "Daftar Anime"),
+        mainPageOf("/anime/?view=all" to "Semua Anime"),
         mainPageOf("/page/2/" to "Episode Sebelumnya")
     ).flatten()
 
@@ -79,7 +80,7 @@ class AniSailProvider : MainAPI() {
     }
 
     private fun animeCards(document: Document): List<Element> {
-        val candidates = document.select("a[href*='/anime/']:has(img), a[href*='/anime/']")
+        val candidates = document.select("a[href*='/anime/'], a[href*='/movie/'], .listupd a[href], .anime-list a[href], .az-list a[href]")
         val seen = mutableSetOf<String>()
         return candidates.filter { a ->
             val href = absolute(a.attr("href")) ?: return@filter false
@@ -117,9 +118,9 @@ class AniSailProvider : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val page = doc(url)
-        val isAnimePage = url.contains("/anime/")
+        val isAnimePage = url.contains("/anime/") || url.contains("/movie/")
         val episodeAnchors = if (isAnimePage) {
-            page.select("a[href]:not([href*='/anime/'])")
+            page.select("a[href*='/episode/'], a[href*='episode'], .episodelist a[href], .episode-list a[href], .eplister a[href]")
         } else {
             emptyList()
         }
