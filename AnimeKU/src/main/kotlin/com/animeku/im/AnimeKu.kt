@@ -17,7 +17,7 @@ class AnimeKuPlugin : BasePlugin() {
 
 class AnimeKuProvider : MainAPI() {
     override var name = "AnimeKU"
-    override var mainUrl = "https://animeku.tv"
+    override var mainUrl = "https://animeku.im"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = true
