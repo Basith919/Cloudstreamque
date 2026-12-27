@@ -1,8 +1,15 @@
-# KuramaAnime CloudStream Provider
+# Multi-source Anime CloudStream Provider
 
-Provider Kotlin untuk metadata dan katalog publik KuramaAnime.
+Plugin Kotlin dengan dua provider katalog: KuramaAnime dan AnimeInWeb.
 
 > Batas implementasi: proyek ini tidak mengekstrak atau mengagregasi stream dari host pihak ketiga. `loadLinks()` sengaja mengembalikan `false`. Integrasi pemutaran, multi-server, dan subtitle memerlukan API atau sumber media yang secara eksplisit dimiliki atau diizinkan untuk didistribusikan.
+
+## Provider
+
+- **KuramaAnime** — `https://v10.kuramanime.blog`
+- **AnimeInWeb** — `https://animeinweb.com`
+
+AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; situs terindeks sebagai halaman pemeliharaan. Provider ditambahkan sebagai integrasi katalog awal dengan selector HTML generik. Search, kategori, dan detail perlu diuji kembali ketika situs menyajikan halaman normal. Tidak ada API proxy privat atau secret tidak terdokumentasi yang digunakan.
 
 ## Fitur dan status
 
@@ -21,7 +28,7 @@ Provider Kotlin untuk metadata dan katalog publik KuramaAnime.
 ├── .github/workflows/build.yml
 ├── KuramaAnime/
 │   ├── build.gradle.kts
-│   └── src/main/kotlin/com/kuramaanime/KuramaAnime.kt
+│   └── src/main/kotlin/com/kuramaanime/\n│       ├── KuramaAnime.kt\n│       └── AnimeInWeb.kt
 ├── build.gradle.kts
 ├── settings.gradle.kts
 └── gradle.properties
