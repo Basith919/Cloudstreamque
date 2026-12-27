@@ -116,7 +116,7 @@ class AniSailProvider : MainAPI() {
         } else {
             page.selectFirst("a[href*='/anime/']")?.text()?.trim()
                 ?: page.selectFirst("h1, .entry-title")?.text()?.replace(
-                    Regex("""(?i)episode\\s*\\d+.*$"""), ""
+                    Regex("""(?i)episode\s*\d+.*$"""), ""
                 )?.trim()
         } ?: return null
 
@@ -132,7 +132,7 @@ class AniSailProvider : MainAPI() {
             if (!href.startsWith(mainUrl) || href == url) return@mapNotNull null
             val label = titleOf(a)
             if (label.isBlank() || (!label.contains("episode", true) && !href.contains("episode", true))) return@mapNotNull null
-            val number = Regex("""(?i)episode\\s*(\\d+(?:\\.\\d+)?)""")
+            val number = Regex("""(?i)episode\s*(\d+(?:\\.\d+)?)""")
                 .find(label)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
             newEpisode(href) {
                 name = label
@@ -147,7 +147,7 @@ class AniSailProvider : MainAPI() {
             else if (!isAnimePage) {
                 addEpisodes(DubStatus.Subbed, listOf(newEpisode(url) {
                     name = page.selectFirst("h1")?.text()?.trim() ?: seriesTitle
-                    episode = Regex("""(?i)episode\\s*(\\d+)""").find(url)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    episode = Regex("""(?i)episode\s*(\d+)""").find(url)?.groupValues?.getOrNull(1)?.toIntOrNull()
                 }))
             }
         }
