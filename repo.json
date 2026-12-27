@@ -1,6 +1,6 @@
 {
   "name": "Cloudstreamque",
-  "description": "Repository CloudStream dengan provider OtakuDesu Digital.",
+  "description": "Repository CloudStream dengan provider OtakuDesu Digital dan AnimeKU.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/plugins.json"
