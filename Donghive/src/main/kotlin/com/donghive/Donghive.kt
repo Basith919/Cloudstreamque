@@ -191,8 +191,10 @@ class DonghiveProvider : MainAPI() {
                     ) { referer = mainUrl })
                     found = true
                 } else {
-                    loadExtractor(link, mainUrl, subtitleCallback, callback)
+                    loadExtractor(link, mainUrl, subtitleCallback) { extracted ->
+                    callback(extracted)
                     found = true
+                }
                 }
             } catch (_: Exception) {
                 // A mirror may be unavailable; try the remaining mirrors.
