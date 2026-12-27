@@ -94,7 +94,7 @@ class AnimeInWebProvider : MainAPI() {
             ?.takeIf { it.isNotBlank() }
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()
             ?: return null
-        val posterUrl = absolute(
+        val posterImageUrl = absolute(
             doc.selectFirst("meta[property=og:image]")?.attr("content")
                 ?: doc.selectFirst(".poster img, .anime-poster img, .cover img")?.let(::poster)
         )
@@ -118,7 +118,7 @@ class AnimeInWebProvider : MainAPI() {
         }.distinctBy { it.data }
 
         return newAnimeLoadResponse(title, url, TvType.Anime) {
-            posterUrl = posterUrl
+            posterUrl = posterImageUrl
             this.plot = plot
             if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
         }
