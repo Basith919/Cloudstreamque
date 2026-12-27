@@ -211,8 +211,10 @@ class OploverzProvider : MainAPI() {
                     ) { referer = data })
                     found = true
                 } else {
-                    loadExtractor(link, data, subtitleCallback, callback)
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                    callback(extracted)
                     found = true
+                }
                 }
             } catch (_: Exception) {
                 // Skip unavailable mirror and continue resolving other player sources.
