@@ -93,8 +93,10 @@ class OploverzProvider : MainAPI() {
                 .ifBlank { img.attr("src") }
         }
         return newAnimeSearchResponse(title, properAnimeLink(href), TvType.Anime) {
-            posterUrl = absolute(poster ?: Regex("""url\(['"]?(.*?)['"]?\)""").find(card.attr("style"))?.groupValues?.getOrNull(1)
-                ?: card.selectFirst("[style*=background]")?.attr("style")?.let { Regex("""url\(['"]?(.*?)['"]?\)""").find(it)?.groupValues?.getOrNull(1) })
+            posterUrl = absolute(poster?.takeIf { it.isNotBlank() }
+                ?: Regex("""url\(['"]?(.*?)['"]?\)""").find(card.attr("style"))?.groupValues?.getOrNull(1)
+                ?: card.selectFirst("[style*=background]")?.attr("style")?.let { Regex("""url\(['"]?(.*?)['"]?\)""").find(it)?.groupValues?.getOrNull(1) }
+                ?: anchor.attr("data-bg").ifBlank { anchor.attr("data-background") })
         }
     }
 
