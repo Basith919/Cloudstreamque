@@ -166,7 +166,7 @@ class DonghiveProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val links = linkedSetOf<String>()
-        data.split("\\n").map { it.trim() }.filter { it.startsWith("http") }.forEach(links::add)
+        data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.forEach(links::add)
         for (pageUrl in links.toList()) {
             try {
                 val doc = getDoc(pageUrl)
