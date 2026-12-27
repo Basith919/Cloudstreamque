@@ -118,7 +118,7 @@ class OtakuDesuProvider : MainAPI() {
             val synopsis = doc.selectFirst(".sinopc, .entry-content, .synopsis, .desc")?.text()
             val genres = doc.select(".infozingle a, .genre a, a[rel=tag]").map { it.text().trim() }
                 .filter { it.isNotBlank() }.distinct()
-            val episodes = doc.select(".episodelist ul li, .episodelist li, .episode-list li").mapNotNull { item ->
+            val episodes = doc.select(".episodelist ul li, .episodelist li, .episode-list li, .eplister li, #episodeLists li, .episodes li").mapNotNull { item ->
                 val a = item.selectFirst("a[href]") ?: return@mapNotNull null
                 val href = absolute(a.attr("href")) ?: return@mapNotNull null
                 val label = a.text().trim().ifBlank { item.text().trim() }
@@ -137,7 +137,7 @@ class OtakuDesuProvider : MainAPI() {
             }
         }
 
-        val parent = doc.selectFirst("a[href*='/anime/']")
+        val parent = doc.selectFirst("a[href*='/anime/'], a[href*='/anime-detail/']")
         val animeTitle = parent?.text()?.trim()
             ?: title.replace(Regex("""(?i)\s*episode\s*\d+.*$"""), "").trim()
         val poster = absolute(doc.selectFirst("meta[property=og:image]")?.attr("content"))
@@ -214,9 +214,11 @@ class OtakuDesuProvider : MainAPI() {
         // Public embeds and direct sources first.
         doc.select(
             "#pembed iframe, #lightsVideo iframe, #embed_holder iframe, .player-embed iframe, " +
-                "iframe[src], iframe[data-src], video source[src], video[src], source[src]"
+                "iframe[src], iframe[data-src], video source[src], video[src], source[src], " +
+                "a[href*='puterin'], a[href*='/e/'], a[href*='embed'], a[href*='stream'], " +
+                "a[href*='player'], a[href*='.mp4'], a[href*='.m3u8'], select option[value]"
         ).forEachIndexed { index, el ->
-            val raw = el.attr("src").ifBlank { el.attr("data-src") }.trim()
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }.ifBlank { el.attr("value") }.trim()
             if (raw.isNotBlank()) candidates.add(("Player " + (index + 1)) to (absolute(raw) ?: raw))
         }
 
