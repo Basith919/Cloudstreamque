@@ -107,14 +107,16 @@ class AlqAnimeProvider : MainAPI() {
         val plot = doc.selectFirst(".entry-content p, .synopsis, .description")?.text()
             ?: doc.selectFirst("meta[name=description]")?.attr("content")
         val episodes = mutableListOf<Episode>()
-        val headings = doc.select("h2, h3, h4, strong, b").filter { episodeNumber(it.text()) != null }
+        val contentRoot = doc.selectFirst(".entry-content, .post-content, article") ?: doc
+        val headings = contentRoot.select("h2, h3, h4, strong, b").filter { episodeNumber(it.text()) != null }
         for (heading in headings) {
             val number = episodeNumber(heading.text()) ?: continue
             val links = linkedSetOf<String>()
-            var sibling = heading.nextElementSibling()
+            var sibling = heading.parent()?.takeIf { it.tagName() in listOf("p", "div", "li", "section") }?.nextElementSibling()
+                ?: heading.nextElementSibling()
             var guard = 0
-            while (sibling != null && guard++ < 20) {
-                if (sibling.tagName() in listOf("h2", "h3", "h4") && episodeNumber(sibling.text()) != null) break
+            while (sibling != null && guard++ < 100) {
+                if (sibling.selectFirst("h2, h3, h4, strong, b")?.text()?.let(::episodeNumber) != null) break
                 sibling.select("a[href]").forEach { a ->
                     val href = absolute(a.attr("href")) ?: return@forEach
                     val host = href.substringAfter("://").substringBefore("/")
