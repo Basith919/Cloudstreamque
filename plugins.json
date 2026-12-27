@@ -30,7 +30,7 @@
             "Basith919"
         ],
         "description": "Provider Anichin: katalog donghua, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 21895,
+        "fileSize": 22089,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -38,7 +38,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-b0e3bade9b71ab7d0affae5e5686fdda754b25c488593db07f84a5fcb49dd696"
+        "fileHash": "sha256-80e29d8abc4375f7fd14a66bd720cd7347b03eeaab97d655b42b23fd5afe6eb0"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AnimeInWeb.cs3",
@@ -70,7 +70,7 @@
             "Basith919"
         ],
         "description": "Katalog AnimeSail: episode terbaru, detail anime, daftar episode, dan embed player publik.",
-        "fileSize": 18265,
+        "fileSize": 18318,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -78,7 +78,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-e177b9193e43ae419210277ee67d3015370bad3416341da4f64b4f0eb2175f42"
+        "fileHash": "sha256-ce60584b7faf20722bdf5a3fd12f167b8ac0b292f7aed44f67a26f1e501c1360"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Donghive.cs3",
@@ -111,7 +111,7 @@
             "Basith919"
         ],
         "description": "Provider KuramaAnime: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 34983,
+        "fileSize": 35142,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -119,7 +119,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-5bc5448f236c1dccfebf095dd9deec3cd14bc3409a7cd73e20a031b51019bfb6"
+        "fileHash": "sha256-e4e497dac550755828fb01ae2f54c1222d1e476f662ca6bbf71e0c320328e1ba"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Oploverz.cs3",
@@ -131,7 +131,7 @@
             "Basith919"
         ],
         "description": "Oploverz: rilisan anime, ongoing, complete, pencarian, detail, daftar episode, dan resolver player/mirror.",
-        "fileSize": 20218,
+        "fileSize": 21269,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -140,7 +140,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-bcb23a39df2507c9cb64ae6432f06e6c4e5ac136d756a3be1d35df606f23cce3"
+        "fileHash": "sha256-ecc2e54cfe602474a9ad7564881e6c5b4e037dfb9e81cb9801cb68334d81dfb7"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesu.cs3",
@@ -152,7 +152,7 @@
             "Basith919"
         ],
         "description": "OtakuDesu: anime ongoing dan complete, pencarian, detail judul, daftar episode, serta player dan mirror publik.",
-        "fileSize": 26070,
+        "fileSize": 26091,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -160,7 +160,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-5f4e3c2c516e397d664cbe4458ac53fda2f3e36ba9dde5faaf027511241b6160"
+        "fileHash": "sha256-83ebf471c0a8781b5ed068f69628acdd54939dd5f6c53ae4cbdc79ddf4107f40"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Samehadaku.cs3",
@@ -172,7 +172,7 @@
             "Basith919"
         ],
         "description": "Provider Samehadaku: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 19980,
+        "fileSize": 20001,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -180,6 +180,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-ba1f269b65c0d37ac2905410bbf02377f7cfba1ece9987e7d0ff762ca2b03255"
+        "fileHash": "sha256-d4429a99263d1a18410daf49cca6853690172a99cd44eefde462f9703abac3f6"
     }
 ]
