@@ -70,7 +70,7 @@ class OploverzProvider : MainAPI() {
 
     private fun cards(doc: Document): List<Element> {
         val selectors = listOf(
-            ".listupd .bs", ".listupd article", ".venz ul li", ".animepost",
+            ".listupd .bs", ".listupd article", ".venz ul li", ".animepost", ".film_list-wrap .flw-item", ".flw-item", ".film-poster",
             ".postbody .bixbox .bs", ".series-card", ".anime-card", "article"
         )
         val found = linkedMapOf<String, Element>()
