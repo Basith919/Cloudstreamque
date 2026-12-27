@@ -46,7 +46,10 @@ class SamehadakuProvider : MainAPI() {
         val raw = image.attr("data-src")
             .ifBlank { image.attr("data-lazy-src") }
             .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("data-original-src") }
             .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { image.attr("data-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("src") }
         return absolute(raw)
@@ -181,7 +184,7 @@ class SamehadakuProvider : MainAPI() {
         doc.select("a[href]").forEach { anchor ->
             val label = anchor.text().trim()
             val href = anchor.attr("href").trim()
-            val isPlayer = Regex("""(?i)(blogspot|vip\s*streaming|stream|server|player|ok\.ru|dailymotion|rumble)""").containsMatchIn(label)
+            val isPlayer = Regex("""(?i)(blogspot|vip\s*(?:hd|x265|streaming)|sametv|stream|server|player|ok\.ru|dailymotion|rumble)""").containsMatchIn(label) || Regex("""(?i)sametv\.online""").containsMatchIn(href)
             if (isPlayer) {
                 val resolved = if (href.startsWith("//")) "https:$href" else href
                 if ((resolved.startsWith("http://") || resolved.startsWith("https://")) && !resolved.startsWith(mainUrl)) {
