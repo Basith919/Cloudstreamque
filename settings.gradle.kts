@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "KuramaAnime"
-include(":KuramaAnime", ":Anichin", ":Samehadaku", ":AnimeInWeb", ":AniSail", ":AlqAnime")
+include(":KuramaAnime", ":Anichin", ":Samehadaku", ":AnimeInWeb", ":AniSail", ":AlqAnime", ":Donghive")
