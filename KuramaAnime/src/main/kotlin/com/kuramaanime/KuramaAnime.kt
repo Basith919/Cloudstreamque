@@ -24,13 +24,14 @@ class KuramaAnimePlugin : BasePlugin() {
  */
 class KuramaAnimeProvider : MainAPI() {
     override var name = "KuramaAnime"
-    override var mainUrl = "https://v9.kuramanime.work"
+    override var mainUrl = "https://v9.kuramanime.blog"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
     override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = listOf(
+        mainPageOf("$mainUrl/anime?order_by=updated&page=" to "Anime Terbaru"),
         mainPageOf("$mainUrl/quick/ongoing?order_by=updated&page=" to "Sedang Tayang"),
         mainPageOf("$mainUrl/quick/finished?order_by=updated&page=" to "Selesai Tayang"),
         mainPageOf("$mainUrl/quick/movie?order_by=updated&page=" to "Film Layar Lebar")
@@ -55,7 +56,7 @@ class KuramaAnimeProvider : MainAPI() {
 
     private fun cardElements(doc: Document): List<Element> {
         // Generic fallback. Validate selectors against the current public page DOM.
-        val cards = doc.select("div.product__item, a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]")
+        val cards = doc.select("div.filter__gallery > a[href], div.product__item, a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]")
         val seen = mutableSetOf<String>()
         return cards.filter { item ->
             val anchor = if (item.hasAttr("href")) item else item.selectFirst("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]") ?: return@filter false
@@ -68,14 +69,14 @@ class KuramaAnimeProvider : MainAPI() {
     private fun toSearchResponse(element: Element): SearchResponse? {
         val anchor = if (element.hasAttr("href")) element else element.selectFirst("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]") ?: return null
         val href = absolute(anchor.attr("href")) ?: return null
-        val title = element.selectFirst("h5, .product__item__text h5")?.text()?.trim().orEmpty()
+        val title = element.selectFirst("div > h5, h5, .product__item__text h5")?.text()?.trim().orEmpty()
             .ifBlank { anchor.attr("title") }.ifBlank { element.attr("title") }
             .ifBlank { element.text() }.trim()
         if (title.isBlank()) return null
 
         val image = element.selectFirst("img")
         val poster = absolute(
-            (element.selectFirst(".set-bg")?.attr("data-setbg")?.takeIf { it.isNotBlank() }) ?: image?.let {
+            (element.selectFirst("div.set-bg, .set-bg")?.attr("data-setbg")?.takeIf { it.isNotBlank() }) ?: image?.let {
                 it.attr("data-src")
                     .ifBlank { it.attr("data-lazy-src") }
                     .ifBlank { it.attr("data-original") }
@@ -141,8 +142,9 @@ class KuramaAnimeProvider : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val doc = getDoc(url)
-        val title = doc.selectFirst("h1")?.text()?.trim()
-            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+        val title = doc.selectFirst("div.anime__details__text h3")?.text()?.removePrefix("Judul: ")?.trim()
+            ?: doc.selectFirst("h1")?.text()?.trim()
+            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" | ")?.trim()
             ?: return null
         val poster = absolute(
             doc.selectFirst("meta[property=og:image]")?.attr("content")
@@ -240,10 +242,9 @@ class KuramaAnimeProvider : MainAPI() {
             } catch (_: Exception) { }
         }
 
-        val supported = setOf("kuramadrive", "kuramadrive-v2", "filelions", "filemoon", "mega", "streamwish", "streamtape", "vidguard")
         val servers = doc.select("select#changeServer > option")
-            .map { it.attr("value") to it.text().substringBefore(" (").trim() }
-            .filter { supported.contains(it.first) }
+            .map { it.attr("value").trim() to it.text().substringBefore(" (").trim() }
+            .filter { supportedHosters.contains(it.first) && it.first.isNotBlank() }
         if (servers.isEmpty()) return false
 
         val headers = browserHeaders + mapOf("Referer" to data, "X-Requested-With" to "XMLHttpRequest")
@@ -273,11 +274,9 @@ class KuramaAnimeProvider : MainAPI() {
                     "&" + java.net.URLEncoder.encode(serverParam, "UTF-8") + "=" + java.net.URLEncoder.encode(server, "UTF-8") +
                     "&page=" + java.net.URLEncoder.encode(pageNumber, "UTF-8")
                 val playerHeaders = headers + mapOf("X-CSRF-TOKEN" to csrf)
-                val playerResponses = mutableListOf<String>()
-                if (authorization.isNotBlank()) {
-                    playerResponses.add(app.post(playerUrl, data = mapOf("authorization" to authorization), referer = data, headers = playerHeaders).text)
-                }
-                playerResponses.add(app.get(playerUrl, headers = playerHeaders).text)
+                // The current public player flow uses a GET request with the token and server
+                // query parameters. A speculative POST can fail before the GET is attempted.
+                val playerResponses = listOf(app.get(playerUrl, headers = playerHeaders).text)
                 for (response in playerResponses) {
                     val playerDoc = org.jsoup.Jsoup.parse(response, playerUrl)
                     val iframe = playerDoc.selectFirst("div.video-content iframe[src], iframe[src], iframe[data-src]")?.let {
