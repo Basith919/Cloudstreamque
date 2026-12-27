@@ -186,8 +186,10 @@ class AnichinProvider : MainAPI() {
         var found = false
         for (url in candidates) {
             try {
-                loadExtractor(url, data, subtitleCallback, callback)
-                found = true
+                loadExtractor(url, data, subtitleCallback) { extracted ->
+                    callback(extracted)
+                    found = true
+                }
             } catch (_: Exception) {
                 // Continue with other publicly embedded players if one host is unavailable.
             }
