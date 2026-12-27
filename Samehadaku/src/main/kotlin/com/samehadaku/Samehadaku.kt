@@ -171,7 +171,7 @@ class SamehadakuProvider : MainAPI() {
 
         for (item in playerItems) {
             try {
-                val dataEmbed = Regex("""(?i)src\\s*=\\s*["']([^"']+)["']""")
+                val dataEmbed = Regex("""(?i)src\s*=\s*["']([^"']+)["']""")
                     .find(item.attr("data-embed"))?.groupValues?.getOrNull(1)
                 if (!dataEmbed.isNullOrBlank()) {
                     val label = item.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
