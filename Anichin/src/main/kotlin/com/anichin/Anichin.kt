@@ -55,6 +55,10 @@ class AnichinProvider : MainAPI() {
             .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("data-cfsrc") }
+            .ifBlank { image.attr("data-bg") }
+            .ifBlank { image.attr("data-background") }
+            .ifBlank { image.attr("data-poster") }
+            .ifBlank { image.attr("data-lazyload") }
             .ifBlank { image.attr("src") }
         return absolute(raw)
     }
