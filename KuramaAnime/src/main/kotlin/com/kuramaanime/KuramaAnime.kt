@@ -55,11 +55,12 @@ class KuramaAnimeProvider : MainAPI() {
 
     private fun cardElements(doc: Document): List<Element> {
         // Generic fallback. Validate selectors against the current public page DOM.
-        val links = doc.select("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]")
+        val cards = doc.select("div.product__item, a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]")
         val seen = mutableSetOf<String>()
-        return links.filter { link ->
-            val href = absolute(link.attr("href")) ?: return@filter false
-            val title = link.attr("title").ifBlank { link.text() }.trim()
+        return cards.filter { item ->
+            val anchor = if (item.hasAttr("href")) item else item.selectFirst("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]") ?: return@filter false
+            val href = absolute(anchor.attr("href")) ?: return@filter false
+            val title = item.selectFirst("h5")?.text()?.trim().orEmpty().ifBlank { anchor.attr("title") }.ifBlank { item.text() }.trim()
             title.isNotBlank() && seen.add(href)
         }
     }
