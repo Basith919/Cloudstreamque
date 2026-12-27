@@ -46,6 +46,8 @@ class SamehadakuProvider : MainAPI() {
         val raw = image.attr("data-src")
             .ifBlank { image.attr("data-lazy-src") }
             .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("src") }
         return absolute(raw)
     }
@@ -59,11 +61,9 @@ class SamehadakuProvider : MainAPI() {
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            ".animepost a, .animposx a, .listupd a, .latest-release a, " +
-                ".postbody a, article a, .item a, .bsx a, .bs a"
-        ).ifEmpty {
-            doc.select("a[href]:has(img)")
-        }
+            "a[href]:has(img), .animepost a, .animposx a, .listupd a, " +
+                ".latest-release a, .postbody a, article a, .item a, .bsx a, .bs a"
+        )
 
         val seen = mutableSetOf<String>()
         return candidates.filter { anchor ->
