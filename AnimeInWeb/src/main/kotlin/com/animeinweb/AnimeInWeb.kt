@@ -58,7 +58,7 @@ class AnimeInWebProvider : MainAPI() {
             val href = absolute(a.attr("href")) ?: return@filter false
             val title = a.attr("title").ifBlank { a.selectFirst("img")?.attr("alt").orEmpty() }
                 .ifBlank { a.text() }.trim()
-            title.isNotBlank() && Regex("/anime/\\d+").containsMatchIn(href) && seen.add(href)
+            title.isNotBlank() && Regex("/anime/\d+").containsMatchIn(href) && seen.add(href)
         }
     }
 
@@ -109,7 +109,7 @@ class AnimeInWebProvider : MainAPI() {
             val epTitle = a.text().trim().ifBlank { a.attr("title").trim() }
                 .ifBlank { a.selectFirst("img")?.attr("alt").orEmpty().trim() }
             if (epTitle.isBlank()) return@mapNotNull null
-            val number = Regex("""(?i)(?:episode|ep|eps)[ ._:#-]*(\\d+(?:\\.\\d+)?)""")
+            val number = Regex("""(?i)(?:episode|ep|eps)[ ._:#-]*(\d+(?:\.\d+)?)""")
                 .find(epTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
             newEpisode(epUrl) {
                 name = epTitle
