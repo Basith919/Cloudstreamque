@@ -9,7 +9,7 @@
             "Basith919"
         ],
         "description": "Provider AnimeKU: katalog, pencarian, poster, detail, daftar episode, dan player publik.",
-        "fileSize": 19977,
+        "fileSize": 20037,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -18,7 +18,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-3bc6b602bb6f55e67cf2e4f26607c1e7cdf12d938c125ed0b411fb20fd887011"
+        "fileHash": "sha256-ef01465ce2cfc8a8478e3208bbd5e2fbfa146cd901cea4f0843a3e611156cf17"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesuDigital.cs3",
@@ -30,7 +30,7 @@
             "Basith919"
         ],
         "description": "Provider OtakuDesu Digital: katalog, pencarian, movie, detail anime, episode, dan player dari tautan embed publik.",
-        "fileSize": 27706,
+        "fileSize": 28710,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -39,6 +39,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-547535b2cb3898de7bc04ebebb17250f5d02a8b56348d44575397592438349bc"
+        "fileHash": "sha256-fd14dcd1b6f8fca49c4dcc50c14fd21baa428f7a3afaf9efb72bdb50cc6a7685"
     }
 ]
