@@ -174,7 +174,7 @@ class OtakuDesuProvider : MainAPI() {
                     referer = data,
                     headers = mapOf("X-Requested-With" to "XMLHttpRequest")
                 ).text
-                val nonce = nonceResponse.substringAfter(":\\"").substringBefore('"')
+                val nonce = nonceResponse.substringAfter(":").trim().trim('"')
                 if (nonce.isNotBlank()) {
                     val serverElements = doc.select("[data-content]")
                     for (element in serverElements) {
@@ -182,7 +182,7 @@ class OtakuDesuProvider : MainAPI() {
                             val encoded = element.attr("data-content")
                             val decoded = String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT))
                                 .trim().removeSurrounding("[", "]")
-                            val fields = decoded.split(",").map { it.substringAfter(":").trim().trim('"', '\\'', ' ') }
+                            val fields = decoded.split(",").map { it.substringAfter(":").replace("\"", "").replace("'", "").replace("}", "").trim() }
                             if (fields.size < 3) continue
                             val ajax = app.post(
                                 "$mainUrl/wp-admin/admin-ajax.php",
@@ -196,7 +196,7 @@ class OtakuDesuProvider : MainAPI() {
                                 referer = data,
                                 headers = mapOf("X-Requested-With" to "XMLHttpRequest")
                             ).text
-                            val encodedHtml = ajax.substringAfter(":\\"").substringBefore('"')
+                            val encodedHtml = ajax.substringAfter(":").trim().trim('"')
                             val html = String(android.util.Base64.decode(encodedHtml, android.util.Base64.DEFAULT))
                             val iframe = org.jsoup.Jsoup.parse(html).selectFirst("iframe[src]")?.attr("src")
                             if (!iframe.isNullOrBlank()) {
