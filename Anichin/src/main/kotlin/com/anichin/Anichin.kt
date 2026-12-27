@@ -30,8 +30,10 @@ class AnichinProvider : MainAPI() {
 
     override val mainPage = listOf(
         mainPageOf("/" to "Beranda / Episode Terbaru"),
+        mainPageOf("/anime/?order=update" to "Donghua Terbaru"),
         mainPageOf("/anime/" to "Daftar Donghua"),
-        mainPageOf("/anime/?order=update" to "Update Terbaru")
+        mainPageOf("/anime/list-mode/" to "Daftar Donghua (List)"),
+        mainPageOf("/page/2/" to "Episode Sebelumnya")
     ).flatten()
 
     private fun absolute(value: String?): String? {
@@ -48,8 +50,11 @@ class AnichinProvider : MainAPI() {
         val raw = image.attr("data-src")
             .ifBlank { image.attr("data-lazy-src") }
             .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("data-original-src") }
+            .ifBlank { image.attr("data-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { image.attr("data-cfsrc") }
             .ifBlank { image.attr("src") }
         return absolute(raw)
     }
@@ -130,8 +135,9 @@ class AnichinProvider : MainAPI() {
         }
 
         val episodeLinks = doc.select(
-            ".episodelist a, .eplister a, .episode-list a, " +
-                "a[href*='episode']"
+            ".episodelist a[href], .eplister a[href], .episode-list a[href], " +
+                ".eplist a[href], #episode_related a[href], .episodes a[href], " +
+                "a[href*='episode'], a[href*='donghua']"
         ).mapNotNull { anchor ->
             val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
             if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
@@ -168,10 +174,14 @@ class AnichinProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
-        doc.select("iframe[src], iframe[data-src], video source[src]").forEach { element ->
+        doc.select("iframe[src], iframe[data-src], video source[src], video[src], " +
+            "[data-src], [data-url], [data-embed], [data-link], [data-content]").forEach { element ->
             val raw = element.attr("src")
                 .ifBlank { element.attr("data-src") }
                 .ifBlank { element.attr("href") }
+                .ifBlank { element.attr("data-url") }
+                .ifBlank { element.attr("data-embed") }
+                .ifBlank { element.attr("data-link") }
                 .trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
@@ -181,6 +191,13 @@ class AnichinProvider : MainAPI() {
                 else -> return@forEach
             }
             if (resolved != data && !resolved.startsWith(mainUrl)) candidates.add(resolved)
+        }
+
+        doc.select("a[href]").forEach { anchor ->
+            val label = anchor.text().trim()
+            val href = absolute(anchor.attr("href")) ?: return@forEach
+            if (Regex("""(?i)(server|player|stream|mirror|play|video|720p|1080p|360p|480p)""").containsMatchIn(label) &&
+                !href.startsWith(mainUrl)) candidates.add(href)
         }
 
         var found = false
