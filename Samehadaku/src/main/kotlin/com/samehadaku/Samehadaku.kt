@@ -56,7 +56,7 @@ class SamehadakuProvider : MainAPI() {
     }
 
     private fun isSamehadakuUrl(url: String): Boolean =
-        url.startsWith(mainUrl, ignoreCase = true)
+        url.startsWith(mainUrl, ignoreCase = true) || url.startsWith("https://samehadaku.fit", ignoreCase = true)
 
     private fun isEpisodeUrl(url: String): Boolean =
         url.contains("episode", ignoreCase = true) ||
@@ -181,7 +181,7 @@ class SamehadakuProvider : MainAPI() {
                     referer = data,
                     headers = mapOf("X-Requested-With" to "XMLHttpRequest")
                 ).text
-                val embed = Regex("""(?i)src\\s*=\\s*["']([^"']+)["']""")
+                val embed = Regex("""(?i)src\s*=\s*["']([^"']+)["']""")
                     .find(response)?.groupValues?.getOrNull(1)
                 if (!embed.isNullOrBlank()) {
                     val label = item.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
