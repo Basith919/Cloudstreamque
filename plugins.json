@@ -111,7 +111,7 @@
             "Basith919"
         ],
         "description": "Provider KuramaAnime: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 14488,
+        "fileSize": 15391,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -119,7 +119,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-0dd18ddb6dbb1ebfb3630e481f65fdcef1e199039cab047fc5393fc0aedc31c1"
+        "fileHash": "sha256-d1035f6c4db58894fb033c7a5a5563fbc3337ecb951ef0dc248ff32570d575b4"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Oploverz.cs3",
@@ -131,7 +131,7 @@
             "Basith919"
         ],
         "description": "Oploverz: rilisan anime, ongoing, complete, pencarian, detail, daftar episode, dan resolver player/mirror.",
-        "fileSize": 19447,
+        "fileSize": 19600,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -140,7 +140,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-b67470ff39c83b17f720518a153ce2cde2a386173821bbe195213f0225cac735"
+        "fileHash": "sha256-ba3fad72f44513b6940674e87d1b001048ec5925fd45443403d8c5c124f62d11"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesu.cs3",
@@ -172,7 +172,7 @@
             "Basith919"
         ],
         "description": "Provider Samehadaku: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 14382,
+        "fileSize": 14520,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -180,6 +180,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-63fbcc8ebf623a9b60be71cc942762fb915edc006115887b9629794b68c76a07"
+        "fileHash": "sha256-d460b3bfcc8b74e6402d3c050b957cf0bb4568a1a2ae8cb87e356a358c0b23e7"
     }
 ]
