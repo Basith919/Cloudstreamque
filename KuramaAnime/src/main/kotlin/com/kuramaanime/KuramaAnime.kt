@@ -65,13 +65,16 @@ class KuramaAnimeProvider : MainAPI() {
     }
 
     private fun toSearchResponse(element: Element): SearchResponse? {
-        val href = absolute(element.attr("href")) ?: return null
-        val title = element.attr("title").ifBlank { element.text() }.trim()
+        val anchor = if (element.hasAttr("href")) element else element.selectFirst("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]") ?: return null
+        val href = absolute(anchor.attr("href")) ?: return null
+        val title = element.selectFirst("h5, .product__item__text h5")?.text()?.trim().orEmpty()
+            .ifBlank { anchor.attr("title") }.ifBlank { element.attr("title") }
+            .ifBlank { element.text() }.trim()
         if (title.isBlank()) return null
 
         val image = element.selectFirst("img")
         val poster = absolute(
-            image?.let {
+            (element.selectFirst(".set-bg")?.attr("data-setbg")?.takeIf { it.isNotBlank() }) ?: image?.let {
                 it.attr("data-src")
                     .ifBlank { it.attr("data-lazy-src") }
                     .ifBlank { it.attr("data-original") }
