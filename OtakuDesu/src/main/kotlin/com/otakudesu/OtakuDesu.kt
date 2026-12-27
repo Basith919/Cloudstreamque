@@ -26,7 +26,7 @@ class OtakuDesuProvider : MainAPI() {
     override val mainPage = listOf(
         mainPageOf("/ongoing-anime/" to "Anime On-Going"),
         mainPageOf("/complete-anime/" to "Anime Complete")
-    )
+    ).flatten()
 
     private fun absolute(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
@@ -94,7 +94,7 @@ class OtakuDesuProvider : MainAPI() {
     }
 
     private fun episodeNo(text: String): Int? =
-        Regex("""(?i)episode\\s*(\\d+)""").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        Regex("""(?i)episode\s*(\d+)""").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     override suspend fun load(url: String): LoadResponse? {
         val doc = getDoc(url)
@@ -133,7 +133,7 @@ class OtakuDesuProvider : MainAPI() {
 
         val parent = doc.selectFirst("a[href*='/anime/']")
         val animeTitle = parent?.text()?.trim()
-            ?: title.replace(Regex("""(?i)\\s*episode\\s*\\d+.*$"""), "").trim()
+            ?: title.replace(Regex("""(?i)\s*episode\s*\d+.*$"""), "").trim()
         val poster = absolute(doc.selectFirst("meta[property=og:image]")?.attr("content"))
         val ep = newEpisode(url) {
             name = title
