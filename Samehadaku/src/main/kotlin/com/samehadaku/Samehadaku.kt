@@ -138,7 +138,7 @@ class SamehadakuProvider : MainAPI() {
 
             val number = Regex(
                 """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
-            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
 
             newEpisode(episodeUrl) {
                 name = episodeTitle
@@ -149,7 +149,7 @@ class SamehadakuProvider : MainAPI() {
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             posterUrl = poster
             this.plot = plot
-            if (episodes.isNotEmpty()) addEpisodes(DubStatus.Sub, episodes)
+            if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
         }
     }
 
