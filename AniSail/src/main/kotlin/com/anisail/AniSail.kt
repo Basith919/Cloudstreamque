@@ -41,7 +41,7 @@ class AniSailProvider : MainAPI() {
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Referer" to "$mainUrl/"
     )
-    private suspend fun doc(url: String): Document = app.get(url, headers = browserHeaders).document
+    private suspend fun doc(url: String): Document = app.get(url, headers = browserHeaders + mapOf("Referer" to url.substringBeforeLast("/") + "/")).document
 
     private fun imageOf(element: Element): String? {
         val img = element.selectFirst("img") ?: return null
@@ -174,13 +174,34 @@ class AniSailProvider : MainAPI() {
     ): Boolean {
         val page = doc(data)
         val candidates = linkedSetOf<String>()
-        page.select("iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], [data-src], [data-url], [data-embed], a[href*='.mp4'], a[href*='.m3u8'], a[href*='player'], a[href*='stream'], a[href*='embed']").forEach { el ->
+        page.select(
+            "iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], " +
+                "[data-src], [data-url], [data-embed], [data-video], [data-iframe], " +
+                "a[href*='.mp4'], a[href*='.m3u8'], a[href*='player'], a[href*='stream'], a[href*='embed'], " +
+                "select option[value], .mirror a, .server a, .download a"
+        ).forEach { el ->
             val raw = el.attr("src").ifBlank { el.attr("data-src") }
                 .ifBlank { el.attr("data-lazy-src") }.ifBlank { el.attr("data-url") }
-                .ifBlank { el.attr("data-embed") }.ifBlank { el.attr("href") }.trim()
+                .ifBlank { el.attr("data-embed") }.ifBlank { el.attr("data-video") }
+                .ifBlank { el.attr("data-iframe") }.ifBlank { el.attr("value") }
+                .ifBlank { el.attr("href") }.trim()
             val link = absolute(raw) ?: return@forEach
-            if (link != data && link != mainUrl && !link.startsWith("$mainUrl/")) candidates.add(link)
+            if (link != data && link != mainUrl && !link.startsWith("$mainUrl/") &&
+                (link.startsWith("http") || link.startsWith("//"))) candidates.add(link)
         }
+
+        // Some AnimeSail episodes keep the selected player URL in inline JavaScript.
+        val scripts = page.select("script").joinToString("\\n") { it.data() + "\\n" + it.html() }
+        Regex("""(?i)(?:src|file|url|embed|player|video)\s*[:=]\s*["'](https?://[^"'\s<>]+)["']""")
+            .findAll(scripts).forEach { match ->
+                val link = match.groupValues.getOrNull(1)?.trim().orEmpty()
+                if (link.isNotBlank() && link != data && !link.startsWith("$mainUrl/")) candidates.add(link)
+            }
+        Regex("""https?://[^"'\s<>]+(?:\.m3u8|\.mp4|/embed/|/player/)[^"'\s<>]*""", RegexOption.IGNORE_CASE)
+            .findAll(page.html() + "\\n" + scripts).forEach { match ->
+                val link = match.value.trim()
+                if (link != data && !link.startsWith("$mainUrl/")) candidates.add(link)
+            }
 
         var found = false
         for (link in candidates) {
