@@ -17,7 +17,7 @@ class AnimeKuPlugin : BasePlugin() {
 
 class AnimeKuProvider : MainAPI() {
     override var name = "AnimeKU"
-    override var mainUrl = "https://animeku.im"
+    override var mainUrl = "https://animeku.tv"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = true
@@ -28,7 +28,8 @@ class AnimeKuProvider : MainAPI() {
         mainPageOf("/anime/" to "Semua Anime"),
         mainPageOf("/latest/" to "Episode Terbaru"),
         mainPageOf("/ongoing/" to "Sedang Tayang"),
-        mainPageOf("/movie/" to "Movie")
+        mainPageOf("/type-anime/movie/" to "Movie"),
+        mainPageOf("/type-anime/tv/" to "Anime TV")
     ).flatten()
 
     private val headers = mapOf(
