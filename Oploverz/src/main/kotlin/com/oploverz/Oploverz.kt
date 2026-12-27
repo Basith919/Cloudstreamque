@@ -28,7 +28,7 @@ class OploverzProvider : MainAPI() {
         mainPageOf("/ongoing-anime/" to "Anime On-Going"),
         mainPageOf("/complete-anime/" to "Anime Complete"),
         mainPageOf("/anime-movie/" to "Anime Movie")
-    )
+    ).flatten()
 
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"
@@ -117,7 +117,7 @@ class OploverzProvider : MainAPI() {
     }
 
     private fun episodeNumber(text: String): Int? =
-        Regex("""(?i)(?:episode|ep)\\s*[-:#]?\\s*(\\d+)""")
+        Regex("""(?i)(?:episode|ep)\s*[-:#]?\s*(\d+)""")
             .find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     override suspend fun load(url: String): LoadResponse? {
@@ -163,7 +163,7 @@ class OploverzProvider : MainAPI() {
 
         val seriesAnchor = doc.selectFirst("a[href*='/anime/'], a[href*='/series/']")
         val seriesTitle = seriesAnchor?.text()?.trim()
-            ?: title.replace(Regex("""(?i)\\s*(?:episode|ep)\\s*[-:#]?\\s*\\d+.*$"""), "").trim()
+            ?: title.replace(Regex("""(?i)\s*(?:episode|ep)\s*[-:#]?\s*\d+.*$"""), "").trim()
         return newAnimeLoadResponse(seriesTitle.ifBlank { title }, url, TvType.Anime) {
             posterUrl = poster
             this.plot = plot
