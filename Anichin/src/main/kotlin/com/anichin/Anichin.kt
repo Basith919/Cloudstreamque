@@ -195,9 +195,70 @@ class AnichinProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
-        doc.select("#embed_holder iframe[src], .player-embed iframe[src], #pembed iframe[src]").forEach { iframe ->
+        fun collectPlayerMarkup(markup: String) {
+            val fragment = org.jsoup.Jsoup.parse(markup, data)
+            fragment.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], " +
+                "[data-src], [data-url], [data-embed], [data-link]").forEach { player ->
+                val raw = player.attr("src")
+                    .ifBlank { player.attr("data-src") }
+                    .ifBlank { player.attr("data-url") }
+                    .ifBlank { player.attr("data-embed") }
+                    .ifBlank { player.attr("data-link") }.trim()
+                when {
+                    raw.startsWith("//") -> candidates.add("https:$raw")
+                    raw.startsWith("http://") || raw.startsWith("https://") -> candidates.add(raw)
+                }
+            }
+            Regex("""https?://[^\\s"'<>\\\\]+""").findAll(markup).forEach { match ->
+                val value = match.value.trimEnd(')', ',', ';')
+                if (value.contains("embed", true) || value.contains("video", true) ||
+                    value.contains("dailymotion", true) || value.contains("ok.ru", true) ||
+                    value.contains("rumble", true) || value.contains("stream", true)) {
+                    candidates.add(value)
+                }
+            }
+        }
+
+        collectPlayerMarkup(doc.html())
+        doc.select("#embed_holder iframe[src], .player-embed iframe[src], #pembed iframe[src], " +
+            "#playeroptions iframe[src], .video-content iframe[src]").forEach { iframe ->
             val src = iframe.attr("src").trim()
             if (src.startsWith("http")) candidates.add(src) else if (src.startsWith("//")) candidates.add("https:$src")
+        }
+
+        // Doodstream-style WordPress player tabs are loaded dynamically through
+        // admin-ajax.php; parse each tab's data-nume and request its embed markup.
+        val postId = Regex("""postid-(\\d+)""").find(doc.body().className())?.groupValues?.getOrNull(1)
+            ?: doc.selectFirst("input[name=post_id], input[name=post]")?.let {
+                it.attr("value").ifBlank { it.attr("data-id") }
+            }
+            ?: doc.selectFirst("#playeroptionsul li[data-post]")?.attr("data-post")
+        val playerTabs = doc.select("#playeroptionsul li[data-nume], #playeroptionsul li[data-id], " +
+            ".player-options li[data-nume], .video-options li[data-nume], li[data-nume][data-type]")
+        if (postId != null && playerTabs.isNotEmpty()) {
+            for (tab in playerTabs) {
+                val nume = tab.attr("data-nume").ifBlank { tab.attr("data-id") }
+                val type = tab.attr("data-type").ifBlank { "movie" }
+                if (nume.isBlank()) continue
+                try {
+                    val ajax = app.post(
+                        "$mainUrl/wp-admin/admin-ajax.php",
+                        data = mapOf(
+                            "action" to "doo_player_ajax",
+                            "post" to postId,
+                            "nume" to nume,
+                            "type" to type
+                        ),
+                        headers = browserHeaders + mapOf(
+                            "X-Requested-With" to "XMLHttpRequest",
+                            "Origin" to mainUrl
+                        )
+                    )
+                    collectPlayerMarkup(ajax.text)
+                } catch (_: Exception) {
+                    // One unavailable mirror must not block the remaining servers.
+                }
+            }
         }
         doc.select("select.mirror option, .mobius select option, select[name*=mirror] option, select[name*=server] option").forEach { option ->
             val encoded = option.attr("value").trim()
