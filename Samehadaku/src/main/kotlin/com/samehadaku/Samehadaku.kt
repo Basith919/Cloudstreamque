@@ -177,7 +177,7 @@ class SamehadakuProvider : MainAPI() {
         val origin = data.substringBefore("://") + "://" + data.substringAfter("://").substringBefore("/")
 
         // Player descriptors can contain a ready embed or require player_ajax.
-        val playerItems = doc.select("#server > ul > li > div, #server li div[data-post], .server-list li div[data-post]")
+        val playerItems = doc.select("#server > ul > li > div, #server li div[data-post], .server-list li div[data-post], [data-post][data-nume], [data-id][data-nume], .mobius-player, .player-area [data-post]")
 
         for (item in playerItems) {
             try {
@@ -217,9 +217,9 @@ class SamehadakuProvider : MainAPI() {
         doc.select(
             "iframe[src], iframe[data-src], video source[src], video[src], " +
                 "a[href*='.mp4'], a[href*='.m3u8'], a[href*='putarin'], " +
-                "#server a[href], .server a[href], .player a[href], a[href*='/embed/']"
+                "#server a[href], .server a[href], .player a[href], a[href*='/embed/'], a[href*='putarin'], a[href*='vkspeed'], a[href*='stream'], a[href*='embed'], a:matchesOwn((?i)(server|iframe|putarin)), select option[value], [data-src], [data-embed], [data-video]"
         ).forEach { el ->
-            val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }.trim()
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("data-embed") }.ifBlank { el.attr("data-video") }.ifBlank { el.attr("value") }.ifBlank { el.attr("href") }.trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
                 raw.startsWith("//") -> "https:$raw"
@@ -227,7 +227,10 @@ class SamehadakuProvider : MainAPI() {
                 raw.startsWith("http://") || raw.startsWith("https://") -> raw
                 else -> return@forEach
             }
-            if (!resolved.startsWith(origin)) candidates.add("Player" to resolved)
+            if (!resolved.startsWith(origin) || resolved.contains("putarin", true) || resolved.contains("vkspeed", true) || resolved.contains("embed", true)) {
+                val label = el.text().trim().ifBlank { el.attr("title").ifBlank { "Player" } }
+                candidates.add(label to resolved)
+            }
         }
 
         var found = false
