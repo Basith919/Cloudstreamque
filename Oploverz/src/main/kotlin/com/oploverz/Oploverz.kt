@@ -30,10 +30,8 @@ class OploverzProvider : MainAPI() {
     )
 
     override val mainPage = listOf(
-        mainPageOf("/anime-list/page/1/?title&order=update&status&type" to "Update Terbaru"),
-        mainPageOf("/anime-list/page/1/?title&order=latest&status&type" to "Anime Terbaru"),
-        mainPageOf("/anime-list/page/1/?title&order=popular&status&type" to "Anime Populer"),
-        mainPageOf("/anime-list/page/1/?title&order=rating&status&type" to "Rating Tertinggi")
+        mainPageOf("/" to "Update Terbaru"),
+        mainPageOf("/series/" to "Daftar Anime")
     ).flatten()
 
     private fun absolute(raw: String?): String? {
@@ -47,6 +45,7 @@ class OploverzProvider : MainAPI() {
 
     private fun properAnimeLink(raw: String): String {
         val href = absolute(raw) ?: return raw
+        if (href.contains("/series/") || href.contains("/episode/")) return href
         if (href.contains("/anime/")) return href
         var slug = href.substringAfter("$mainUrl/").substringBefore("?").trim('/')
         slug = when {
@@ -54,7 +53,7 @@ class OploverzProvider : MainAPI() {
             slug.contains("-movie", true) -> slug.substringBefore("-movie")
             else -> slug
         }
-        return "$mainUrl/anime/$slug/"
+        return "$mainUrl/series/$slug"
     }
 
     private fun cardTitle(element: Element): String =
@@ -65,19 +64,21 @@ class OploverzProvider : MainAPI() {
 
     private fun cards(doc: Document): List<Element> {
         val seen = mutableSetOf<String>()
-        return doc.select("div.relat > article, .site-main.relat > article, article, .listupd article.bs")
-            .filter { card ->
-                val anchor = card.selectFirst("a[href]") ?: return@filter false
-                val href = absolute(anchor.attr("href")) ?: return@filter false
-                val title = cardTitle(card)
-                title.isNotBlank() && href.startsWith(mainUrl) && seen.add(properAnimeLink(href))
-            }
+        return doc.select(
+            "a[href*='/series/'], div.relat > article, .site-main.relat > article, article, .listupd article.bs"
+        ).filter { card ->
+            val anchor = if (card.hasAttr("href")) card else card.selectFirst("a[href*='/series/'], a[href]") ?: return@filter false
+            val href = absolute(anchor.attr("href")) ?: return@filter false
+            val title = cardTitle(card).ifBlank { cardTitle(anchor) }
+            title.isNotBlank() && href.startsWith(mainUrl) &&
+                href.contains("/series/") && seen.add(properAnimeLink(href))
+        }
     }
 
     private fun toSearchResult(card: Element): SearchResponse? {
-        val anchor = card.selectFirst("a[href]") ?: return null
+        val anchor = if (card.hasAttr("href")) card else card.selectFirst("a[href*='/series/'], a[href]") ?: return null
         val href = absolute(anchor.attr("href")) ?: return null
-        val title = cardTitle(card).ifBlank { return null }
+        val title = cardTitle(card).ifBlank { cardTitle(anchor) }.ifBlank { return null }
         val poster = card.selectFirst("img[itemprop=image], img")?.let { img ->
             img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
                 .ifBlank { img.attr("data-original") }.ifBlank { img.attr("src") }
@@ -120,10 +121,12 @@ class OploverzProvider : MainAPI() {
         val plot = doc.selectFirst(".entry-content p, .entry-content, .synopsis, .description")?.text()
         val episodeAnchors = doc.select(
             "div.lstepsiode.listeps ul li a[href], .lstepsiode ul li a[href], .listeps ul li a[href], " +
-                ".eplister ul li a[href], .episodelist a[href], .episode-list a[href], a[href*='-episode-']"
+                ".eplister ul li a[href], .episodelist a[href], .episode-list a[href], " +
+                "a[href*='/series/'][href*='/episode/'], a[href*='/episode/'], a[href*='-episode-']"
         )
         val episodes = episodeAnchors.mapNotNull { a ->
             val href = absolute(a.attr("href")) ?: return@mapNotNull null
+            if (!href.contains("/episode/") && !href.contains("-episode-")) return@mapNotNull null
             val item = a.closest("li") ?: a
             val label = item.selectFirst(".epl-title, .epl-num, .episode, .title")?.text()?.trim().orEmpty()
                 .ifBlank { a.text().trim() }
