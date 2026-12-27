@@ -9,7 +9,7 @@ import org.jsoup.nodes.Element
 import java.net.URLEncoder
 
 /**
- * Samehadaku.fit public catalogue provider.
+ * Samehadaku.casa public catalogue provider.
  * Parses public catalogue and episode metadata only.
  */
 @CloudstreamPlugin
@@ -21,7 +21,7 @@ class SamehadakuPlugin : BasePlugin() {
 
 class SamehadakuProvider : MainAPI() {
     override var name = "Samehadaku"
-    override var mainUrl = "https://samehadaku.fit"
+    override var mainUrl = "https://samehadaku.casa"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
