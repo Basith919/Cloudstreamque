@@ -147,8 +147,10 @@ class AlqAnimeProvider : MainAPI() {
         val links = data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.distinct()
         for (link in links) {
             try {
-                loadExtractor(link, mainUrl, subtitleCallback, callback)
-                found = true
+                loadExtractor(link, mainUrl, subtitleCallback) { extracted ->
+                    callback(extracted)
+                    found = true
+                }
             } catch (_: Exception) {
                 // Skip mirrors that cannot be resolved and continue with the others.
             }
