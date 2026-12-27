@@ -216,7 +216,7 @@ class SamehadakuProvider : MainAPI() {
         // Also support embedded player markup and direct media URLs.
         doc.select(
             "iframe[src], iframe[data-src], video source[src], video[src], " +
-                "a[href*='.mp4'], a[href*='.m3u8'], a[href*='putarin'], " +
+                "a[href*='.mp4'], a[href*='.m3u8'], a[href*='putarin'], a[href*='puterin.biz'], a[href*='/e/'], " +
                 "#server a[href], .server a[href], .player a[href], a[href*='/embed/'], a[href*='putarin'], a[href*='vkspeed'], a[href*='stream'], a[href*='embed'], a:matchesOwn((?i)(server|iframe|putarin)), select option[value], [data-src], [data-embed], [data-video]"
         ).forEach { el ->
             val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("data-embed") }.ifBlank { el.attr("data-video") }.ifBlank { el.attr("value") }.ifBlank { el.attr("href") }.trim()
