@@ -17,7 +17,7 @@ class AniSailPlugin : BasePlugin() {
 
 class AniSailProvider : MainAPI() {
     override var name = "AnimeSail"
-    override var mainUrl = "https://animesail.com"
+    override var mainUrl = "https://154.26.137.28"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
