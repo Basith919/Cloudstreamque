@@ -53,7 +53,7 @@ class KuramaAnimeProvider : MainAPI() {
 
     private fun cardElements(doc: Document): List<Element> {
         // Generic fallback. Validate selectors against the current public page DOM.
-        val links = doc.select("a[href*=/anime/]")
+        val links = doc.select("a[href*=/anime/], a[href*=/movie/], a[href*=/donghua/]")
         val seen = mutableSetOf<String>()
         return links.filter { link ->
             val href = absolute(link.attr("href")) ?: return@filter false
@@ -174,13 +174,14 @@ class KuramaAnimeProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
-        doc.select("iframe[src], iframe[data-src], video source[src], video[src], [data-src], [data-url], [data-embed], [data-link]").forEach { element ->
+        doc.select("iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], [data-src], [data-url], [data-embed], [data-link], [data-content]").forEach { element ->
             val raw = element.attr("src")
                 .ifBlank { element.attr("data-src") }
                 .ifBlank { element.attr("href") }
                 .ifBlank { element.attr("data-url") }
                 .ifBlank { element.attr("data-embed") }
                 .ifBlank { element.attr("data-link") }
+                .ifBlank { element.attr("data-content") }
                 .trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
