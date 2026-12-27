@@ -43,6 +43,12 @@ class AnimeInWebProvider : MainAPI() {
         val img = element.selectFirst("img") ?: return null
         val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
             .ifBlank { img.attr("data-original") }
+            .ifBlank { img.attr("data-original-src") }
+            .ifBlank { img.attr("data-lazy") }
+            .ifBlank { img.attr("data-echo") }
+            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-cfsrc") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
@@ -50,8 +56,8 @@ class AnimeInWebProvider : MainAPI() {
 
     private fun animeCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            "a[href*='/anime/']:has(img), .anime-item a, .movie-item a, .item a, " +
-            ".anime-card a, .poster a, .film_list-wrap a, article a"
+            "a[href*='/anime/'], .flw-item a, .film-poster a, .anime-item a, .movie-item a, " +
+            ".item a, .anime-card a, .poster a, .film_list-wrap a, .film_list a, article a"
         )
         val seen = mutableSetOf<String>()
         return candidates.filter { a ->
@@ -77,7 +83,17 @@ class AnimeInWebProvider : MainAPI() {
         val url = if (page <= 1) base else if (base.contains("?")) "$base&page=$page"
             else "${base.trimEnd('/')}/page/$page"
         val doc = getDoc(url)
-        val results = animeCards(doc).mapNotNull(::toResult)
+        var results = animeCards(doc).mapNotNull(::toResult)
+        if (results.isEmpty() && page <= 1) {
+            val fallbackPaths = listOf("/anime/", "/anime?sort=popular")
+            for (path in fallbackPaths) {
+                try {
+                    val fallbackDoc = getDoc(absolute(path) ?: continue)
+                    results = animeCards(fallbackDoc).mapNotNull(::toResult)
+                    if (results.isNotEmpty()) break
+                } catch (_: Exception) { }
+            }
+        }
         val next = doc.selectFirst("a[rel=next], .pagination a.next, a.next-page") != null
         return newHomePageResponse(request.name, results, hasNext = next)
     }
