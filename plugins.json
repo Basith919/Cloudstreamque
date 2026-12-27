@@ -9,7 +9,7 @@
             "Basith919"
         ],
         "description": "AlqAnime: rilisan anime, pencarian, detail, episode, dan resolver mirror unduhan.",
-        "fileSize": 14909,
+        "fileSize": 15108,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -18,7 +18,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-97d16b637ab13f101981f54a87f315be1e9ab9b7be057affa78ea63f679cb536"
+        "fileHash": "sha256-2733f900bf71d1b7cc570f8415fdd74a14f2d5c31e285e96b2625fcda47e022d"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Anichin.cs3",
@@ -29,8 +29,8 @@
         "authors": [
             "Basith919"
         ],
-        "description": "Katalog publik donghua Anichin. Pemutaran media belum diaktifkan.",
-        "fileSize": 13823,
+        "description": "Provider Anichin: katalog donghua, detail, daftar episode, dan resolver embed video publik.",
+        "fileSize": 13987,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -38,7 +38,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-0adad83d952acecd670120c67d1d1c9fb44f44a3c490b78848be1cb090eba27b"
+        "fileHash": "sha256-d8a9ea29418a2bff45ef9d97291d9dbdad10ed29f6fb913703acacd6f6b6ea43"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AnimeInWeb.cs3",
@@ -50,7 +50,7 @@
             "Basith919"
         ],
         "description": "Provider AnimeInWeb: katalog anime, detail, episode, dan pemutar dari embed publik.",
-        "fileSize": 14668,
+        "fileSize": 14955,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -58,7 +58,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-647a7e4322d72ad0b10400eaa2228dbb7abb9490e60a38d77ad0dc91c945f5d2"
+        "fileHash": "sha256-37f6656adf75191d13741af123c20df2dc33871a8dd83d96063906b112b65a4a"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AniSail.cs3",
@@ -70,7 +70,7 @@
             "Basith919"
         ],
         "description": "Katalog AnimeSail: episode terbaru, detail anime, daftar episode, dan embed player publik.",
-        "fileSize": 16113,
+        "fileSize": 16368,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -78,7 +78,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-a19a8846d9d018ac4ac8686229a4725a548085ed0bd60c322e7464c76553f00a"
+        "fileHash": "sha256-5dfb99049ffdc561d2585a8e22573d88d0791968a69382d42925c3fcef36e68e"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Donghive.cs3",
@@ -90,7 +90,7 @@
             "Basith919"
         ],
         "description": "Donghive: katalog donghua, rilisan terbaru, pencarian, detail anime, daftar episode, dan resolver server.",
-        "fileSize": 18242,
+        "fileSize": 18499,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -99,7 +99,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-5877c10db2ac1f268ac86e8a084ca0d496adc8ebceb2b2810921bc0e758c9656"
+        "fileHash": "sha256-0d4930fb57bc0117db0573c525405cdc62867da603f425ad4669e7e2079bd0ef"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/KuramaAnime.cs3",
@@ -110,8 +110,8 @@
         "authors": [
             "Basith919"
         ],
-        "description": "Katalog publik KuramaAnime. Pemutaran media belum diaktifkan.",
-        "fileSize": 14301,
+        "description": "Provider KuramaAnime: katalog anime, detail, daftar episode, dan resolver embed video publik.",
+        "fileSize": 14488,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -119,7 +119,48 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-e026b4fa8a21ab7dc81ab6c781627b2fde5177b0e2fcdf4898719e3134094bf7"
+        "fileHash": "sha256-0dd18ddb6dbb1ebfb3630e481f65fdcef1e199039cab047fc5393fc0aedc31c1"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Oploverz.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "Oploverz",
+        "internalName": "Oploverz",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Oploverz: rilisan anime, ongoing, complete, pencarian, detail, daftar episode, dan resolver player/mirror.",
+        "fileSize": 19447,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "Movie"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-b67470ff39c83b17f720518a153ce2cde2a386173821bbe195213f0225cac735"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesu.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "OtakuDesu",
+        "internalName": "OtakuDesu",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "OtakuDesu: anime ongoing dan complete, pencarian, detail judul, daftar episode, serta player dan mirror publik.",
+        "fileSize": 17068,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-07fa063c7df925b1af3c2d8f59f134db9d72b79dd138a0d4d193579f55b93938"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Samehadaku.cs3",
@@ -130,8 +171,8 @@
         "authors": [
             "Basith919"
         ],
-        "description": "Katalog publik anime Samehadaku.casa. Pemutaran media belum diaktifkan.",
-        "fileSize": 13737,
+        "description": "Provider Samehadaku: katalog anime, detail, daftar episode, dan resolver embed video publik.",
+        "fileSize": 14382,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -139,6 +180,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-acf13b04237abad8cb612baf09326a52b301d05e5e1c4fa87a975948f85e0e80"
+        "fileHash": "sha256-63fbcc8ebf623a9b60be71cc942762fb915edc006115887b9629794b68c76a07"
     }
 ]
