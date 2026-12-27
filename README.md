@@ -25,3 +25,5 @@ gradle make makePluginsJson
 ```
 
 Paket `.cs3` dipublikasikan melalui GitHub Actions setelah proses build berhasil.
+
+- AnimeKU provider module is included in the current source tree.
