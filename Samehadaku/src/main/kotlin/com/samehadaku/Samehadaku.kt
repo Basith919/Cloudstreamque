@@ -21,15 +21,16 @@ class SamehadakuPlugin : BasePlugin() {
 
 class SamehadakuProvider : MainAPI() {
     override var name = "Samehadaku"
-    override var mainUrl = "https://samehadaku.casa"
+    override var mainUrl = "https://samehadaku.fit"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
     override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = listOf(
-        mainPageOf("/" to "Episode Terbaru"),
-        mainPageOf("/anime-terbaru/" to "Anime Terbaru")
+        mainPageOf("/daftar-anime-2/?paged=1&order=update&preview=true" to "Anime Terbaru"),
+        mainPageOf("/daftar-anime-2/?paged=1&order=popular&preview=true" to "Anime Populer"),
+        mainPageOf("/" to "Episode Terbaru")
     ).flatten()
 
     private fun absolute(value: String?): String? {
@@ -56,7 +57,7 @@ class SamehadakuProvider : MainAPI() {
     }
 
     private fun isSamehadakuUrl(url: String): Boolean =
-        url.startsWith(mainUrl, ignoreCase = true) || url.startsWith("https://samehadaku.fit", ignoreCase = true)
+        url.startsWith(mainUrl, ignoreCase = true) || url.startsWith("https://samehadaku.casa", ignoreCase = true)
 
     private fun isEpisodeUrl(url: String): Boolean =
         url.contains("episode", ignoreCase = true) ||
@@ -64,7 +65,7 @@ class SamehadakuProvider : MainAPI() {
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            "a[href]:has(img), .animepost a, .animposx a, .listupd a, " +
+            "div.relat article, .relat article, a[href]:has(img), .animepost a, .animposx a, .listupd a, " +
                 ".latest-release a, .postbody a, article a, .item a, .bsx a, .bs a"
         )
 
@@ -114,10 +115,12 @@ class SamehadakuProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = document(url)
-        val title = doc.selectFirst(
-            "h1.entry-title, h1.post-title, .entry-title, h1"
-        )?.text()?.trim()
+        val slug = Regex("""/anime/([^/?#]+)/?""").find(url)?.groupValues?.getOrNull(1)
+        val detailUrl = if (slug != null) "$mainUrl/anime/?anime=$slug" else url
+        val doc = document(detailUrl)
+        val info = doc.selectFirst("h2:contains(Nonton Anime)")?.parent()
+        val title = info?.selectFirst("img")?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("h1.entry-title, h1.post-title, .entry-title, h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
             ?: return null
 
@@ -129,27 +132,24 @@ class SamehadakuProvider : MainAPI() {
             ".entry-content p, .desc, .synopsis, .entry-content, meta[name=description]"
         )?.let { if (it.tagName() == "meta") it.attr("content") else it.text() }
 
-        val episodes = doc.select(
-            ".episodelist a, .eplister a, .episode-list a, " +
-                ".list-episode a, a[href*='episode']"
-        ).mapNotNull { anchor ->
-            val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
-            if (!isSamehadakuUrl(episodeUrl)) return@mapNotNull null
-            val episodeTitle = anchor.text().trim()
-                .ifBlank { anchor.attr("title").trim() }
-            if (episodeTitle.isBlank()) return@mapNotNull null
-
-            val number = Regex(
-                """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
-            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
-
+        val episodeRoot = doc.selectFirst("h3:contains(List Episode)")?.parent()
+        val episodeAnchors = episodeRoot?.select("h4 > a[href]") ?: doc.select(
+            ".episodelist a[href], .eplister li a[href], .episode-list a[href], .list-episode a[href], a[href*='episode']"
+        )
+        val episodes = episodeAnchors.mapIndexedNotNull { index, anchor ->
+            val episodeUrl = absolute(anchor.attr("href")) ?: return@mapIndexedNotNull null
+            if (!isSamehadakuUrl(episodeUrl)) return@mapIndexedNotNull null
+            val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
+            val number = Regex("""(?i)episode\s*(\d+(?:\.\d+)?)""")
+                .find("$episodeTitle $episodeUrl")?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
+                ?: (index + 1)
             newEpisode(episodeUrl) {
-                name = episodeTitle
+                name = episodeTitle.ifBlank { "Episode $number" }
                 episode = number
             }
-        }.distinctBy { it.data }
+        }.distinctBy { it.data }.sortedBy { it.episode ?: 0 }
 
-        return newAnimeLoadResponse(title, url, TvType.Anime) {
+        return newAnimeLoadResponse(title, detailUrl, TvType.Anime) {
             posterUrl = poster
             this.plot = plot
             if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
@@ -166,10 +166,18 @@ class SamehadakuProvider : MainAPI() {
         val candidates = linkedSetOf<Pair<String, String>>()
         val origin = data.substringBefore("://") + "://" + data.substringAfter("://").substringBefore("/")
 
-        // Samehadaku's player tabs are AJAX descriptors, not iframe URLs.
+        // Player descriptors can contain a ready embed or require player_ajax.
         val playerItems = doc.select("#server > ul > li > div, #server li div[data-post], .server-list li div[data-post]")
+
         for (item in playerItems) {
             try {
+                val dataEmbed = Regex("""(?i)src\\s*=\\s*["']([^"']+)["']""")
+                    .find(item.attr("data-embed"))?.groupValues?.getOrNull(1)
+                if (!dataEmbed.isNullOrBlank()) {
+                    val label = item.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
+                    candidates.add(label to (absolute(dataEmbed) ?: dataEmbed))
+                    continue
+                }
                 val response = app.post(
                     "$origin/wp-admin/admin-ajax.php",
                     data = mapOf(
@@ -195,8 +203,8 @@ class SamehadakuProvider : MainAPI() {
             } catch (_: Exception) { }
         }
 
-        // Fallback for older pages that still expose direct iframe/player links.
-        doc.select("iframe[src], iframe[data-src], video source[src], a[href]").forEach { el ->
+        // Also support embedded player markup and direct media URLs.
+        doc.select("iframe[src], iframe[data-src], video source[src], video[src], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
             val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }.trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
