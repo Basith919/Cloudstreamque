@@ -22,6 +22,8 @@ jobs:
         run: gradle :KuramaAnime:make
       - name: Build Anichin provider
         run: gradle :Anichin:make
+      - name: Build Samehadaku provider
+        run: gradle :Samehadaku:make
       - name: Upload build outputs
         uses: actions/upload-artifact@v4
         with:
