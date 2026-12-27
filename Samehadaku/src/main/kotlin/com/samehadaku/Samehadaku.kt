@@ -163,47 +163,70 @@ class SamehadakuProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val doc = app.get(data, referer = mainUrl).document
-        val candidates = linkedSetOf<String>()
+        val candidates = linkedSetOf<Pair<String, String>>()
+        val origin = data.substringBefore("://") + "://" + data.substringAfter("://").substringBefore("/")
 
-        doc.select("iframe[src], iframe[data-src], video source[src]").forEach { element ->
-            val raw = element.attr("src")
-                .ifBlank { element.attr("data-src") }
-                .ifBlank { element.attr("href") }
-                .trim()
+        // Samehadaku's player tabs are AJAX descriptors, not iframe URLs.
+        val playerItems = doc.select("#server > ul > li > div, #server li div[data-post], .server-list li div[data-post]")
+        for (item in playerItems) {
+            try {
+                val response = app.post(
+                    "$origin/wp-admin/admin-ajax.php",
+                    data = mapOf(
+                        "action" to "player_ajax",
+                        "post" to item.attr("data-post"),
+                        "nume" to item.attr("data-nume"),
+                        "type" to item.attr("data-type")
+                    ),
+                    referer = data,
+                    headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                ).text
+                val embed = Regex("""(?i)src\\s*=\\s*["']([^"']+)["']""")
+                    .find(response)?.groupValues?.getOrNull(1)
+                if (!embed.isNullOrBlank()) {
+                    val label = item.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
+                    val resolved = when {
+                        embed.startsWith("//") -> "https:$embed"
+                        embed.startsWith("/") -> "$origin$embed"
+                        else -> embed
+                    }
+                    candidates.add(label to resolved)
+                }
+            } catch (_: Exception) { }
+        }
+
+        // Fallback for older pages that still expose direct iframe/player links.
+        doc.select("iframe[src], iframe[data-src], video source[src], a[href]").forEach { el ->
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }.trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
                 raw.startsWith("//") -> "https:$raw"
-                raw.startsWith("/") -> mainUrl.trimEnd('/') + raw
+                raw.startsWith("/") -> "$origin$raw"
                 raw.startsWith("http://") || raw.startsWith("https://") -> raw
                 else -> return@forEach
             }
-            if (resolved != data && !resolved.startsWith(mainUrl)) candidates.add(resolved)
-        }
-
-        // Some player tabs are labelled links rather than iframe elements.
-        doc.select("a[href]").forEach { anchor ->
-            val label = anchor.text().trim()
-            val href = anchor.attr("href").trim()
-            val isPlayer = Regex("""(?i)(blogspot|vip\s*(?:hd|x265|streaming)|sametv|stream|server|player|ok\.ru|dailymotion|rumble)""").containsMatchIn(label) || Regex("""(?i)sametv\.online""").containsMatchIn(href)
-            if (isPlayer) {
-                val resolved = if (href.startsWith("//")) "https:$href" else href
-                if ((resolved.startsWith("http://") || resolved.startsWith("https://")) && !resolved.startsWith(mainUrl)) {
-                    candidates.add(resolved)
-                }
-            }
+            if (!resolved.startsWith(origin)) candidates.add("Player" to resolved)
         }
 
         var found = false
-        for (url in candidates) {
+        for ((label, link) in candidates) {
             try {
-                loadExtractor(url, data, subtitleCallback) { extracted ->
-                    callback(extracted)
+                if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".webm", true)) {
+                    callback(newExtractorLink(
+                        source = name,
+                        name = label,
+                        url = link,
+                        type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+                    ) { referer = data })
                     found = true
+                } else {
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                        callback(extracted)
+                        found = true
+                    }
                 }
-            } catch (_: Exception) {
-                // Continue with other publicly embedded players if one host is unavailable.
-            }
+            } catch (_: Exception) { }
         }
-        return found;
+        return found
     }
 }
