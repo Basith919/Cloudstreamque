@@ -72,7 +72,7 @@ class OploverzProvider : MainAPI() {
         }.takeIf { it.isNotBlank() } ?: return null
         val series = api("$apiUrl/api/series/$slug").optJSONObject("data") ?: return null
         val title = series.optString("title").takeIf { it.isNotBlank() } ?: return null
-        val posterUrl = poster(series.optString("poster"))
+        val posterImage = poster(series.optString("poster"))
         val plot = series.optString("description").takeIf { it.isNotBlank() }
         val rows = dataArray(api("$apiUrl/api/series/$slug/episodes?pageSize=2000"))
         val episodes = (0 until rows.length()).mapNotNull { i ->
@@ -89,7 +89,7 @@ class OploverzProvider : MainAPI() {
             genreArray.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(genres::add)
         }
         return newAnimeLoadResponse(title, "$apiUrl/api/series/$slug", TvType.Anime) {
-            posterUrl = posterUrl
+            posterUrl = posterImage
             this.plot = plot
             this.tags = genres
             if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
