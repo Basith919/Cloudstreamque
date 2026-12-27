@@ -205,7 +205,7 @@ class AnichinProvider : MainAPI() {
                     .ifBlank { player.attr("data-src") }
                     .ifBlank { player.attr("data-url") }
                     .ifBlank { player.attr("data-embed") }
-                    .ifBlank { player.attr("data-link") }.trim()
+                    .ifBlank { player.attr("data-link") }.ifBlank { player.attr("href") }.ifBlank { player.attr("value") }.trim()
                 when {
                     raw.startsWith("//") -> candidates.add("https:$raw")
                     raw.startsWith("http://") || raw.startsWith("https://") -> candidates.add(raw)
