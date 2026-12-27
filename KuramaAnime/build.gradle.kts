@@ -6,7 +6,7 @@ plugins {
 
 android {
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_17
     }
     namespace = "com.kuramaanime"
@@ -18,7 +18,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
     }
 }
 
@@ -29,10 +29,12 @@ cloudstream {
     status = 2
     tvTypes = listOf("Anime")
     iconUrl = ""
+    setRepo("https://github.com/Basith919/Cloudstreamque")
 }
 
 dependencies {
     implementation("com.github.recloudstream.cloudstream:library:-SNAPSHOT")
     implementation("com.github.Blatzar:NiceHttp:0.4.11")
+    implementation("org.jspecify:jspecify:1.0.0")
     implementation("org.jsoup:jsoup:1.18.3")
 }
