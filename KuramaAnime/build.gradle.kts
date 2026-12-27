@@ -24,7 +24,7 @@ kotlin {
 
 cloudstream {
     language = "id"
-    description = "Katalog publik KuramaAnime. Pemutaran media belum diaktifkan."
+    description = "Provider KuramaAnime: katalog anime, detail, daftar episode, dan resolver embed video publik."
     authors = listOf("Basith919")
     status = 2
     tvTypes = listOf("Anime")
