@@ -131,7 +131,7 @@
             "Basith919"
         ],
         "description": "Oploverz: rilisan anime, ongoing, complete, pencarian, detail, daftar episode, dan resolver player/mirror.",
-        "fileSize": 20029,
+        "fileSize": 20218,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -140,7 +140,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-74766c08727f78e0f118373d6bf9f2e50526c7039721b32350fc1ee551bb072b"
+        "fileHash": "sha256-bcb23a39df2507c9cb64ae6432f06e6c4e5ac136d756a3be1d35df606f23cce3"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesu.cs3",
@@ -172,7 +172,7 @@
             "Basith919"
         ],
         "description": "Provider Samehadaku: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 19680,
+        "fileSize": 19673,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -180,6 +180,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-c28db205713695caf39dc10adce321ef8107ddd58be880216d3523dc6d2c4032"
+        "fileHash": "sha256-3c695e1402ede55e95c14e801f1dec5059ebbd2dbfb56cfdef235c53af5135cf"
     }
 ]
