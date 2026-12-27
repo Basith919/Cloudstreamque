@@ -160,10 +160,10 @@ class OtakuDesuProvider : MainAPI() {
         val doc = getDoc(data)
         val candidates = linkedSetOf<Pair<String, String>>()
         val actionScript = doc.selectFirst("script:containsData({action:)")?.data().orEmpty()
-        val nonceAction = Regex("""action\\s*:\\s*["']([^"']+)["']""").find(actionScript)
-            ?.groupValues?.getOrNull(1)
-        val action = Regex("""["']action["']\\s*:\\s*["']([^"']+)["']""").find(actionScript)
-            ?.groupValues?.getOrNull(1)
+        val actionValues = Regex("""action\s*:\s*["']([^"']+)["']""")
+            .findAll(actionScript).mapNotNull { it.groupValues.getOrNull(1) }.toList()
+        val nonceAction = actionValues.firstOrNull()
+        val action = actionValues.lastOrNull()
 
         // OtakuDesu hides server data in Base64 data-content and requires a nonce.
         if (!nonceAction.isNullOrBlank() && !action.isNullOrBlank()) {
