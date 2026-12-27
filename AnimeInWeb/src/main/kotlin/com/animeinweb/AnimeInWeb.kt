@@ -153,8 +153,10 @@ class AnimeInWebProvider : MainAPI() {
                     )
                     found = true
                 } else {
-                    loadExtractor(link, data, subtitleCallback, callback)
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                    callback(extracted)
                     found = true
+                }
                 }
             } catch (_: Exception) {
                 // Try other public embed players.
