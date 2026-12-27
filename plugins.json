@@ -1,1 +1,62 @@
-[]
+[
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Anichin.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "Anichin",
+        "internalName": "Anichin",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Katalog publik donghua Anichin. Pemutaran media belum diaktifkan.",
+        "fileSize": 12390,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-bacdf7e779675c0cac39be1219b1508c22f15871fb047aa56fc75854cdc44b0c"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/KuramaAnime.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "KuramaAnime",
+        "internalName": "KuramaAnime",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Katalog publik KuramaAnime. Pemutaran media belum diaktifkan.",
+        "fileSize": 11132,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-cf725bfefc0bf2999ebb6980799df65b45e5905f33283ac5b2f765550356ea65"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Samehadaku.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "Samehadaku",
+        "internalName": "Samehadaku",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Katalog publik anime Samehadaku Casa. Pemutaran media belum diaktifkan.",
+        "fileSize": 12111,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-f5465c3deee8979221d2c7c3d6e54e24d425cc3073126b3f84a365dc50aee222"
+    }
+]
