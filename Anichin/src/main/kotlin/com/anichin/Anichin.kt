@@ -142,7 +142,7 @@ class AnichinProvider : MainAPI() {
 
             val number = Regex(
                 """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
-            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
 
             newEpisode(episodeUrl) {
                 name = episodeTitle
@@ -154,7 +154,7 @@ class AnichinProvider : MainAPI() {
             posterUrl = poster
             this.plot = plot
             if (episodeLinks.isNotEmpty()) {
-                addEpisodes(DubStatus.Sub, episodeLinks)
+                addEpisodes(DubStatus.Subbed, episodeLinks)
             }
         }
     }
