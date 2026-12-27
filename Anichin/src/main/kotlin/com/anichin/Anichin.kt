@@ -46,20 +46,23 @@ class AnichinProvider : MainAPI() {
     private suspend fun document(url: String): Document = app.get(url).document
 
     private fun posterOf(element: Element): String? {
-        val image = element.selectFirst("img") ?: return null
-        val raw = image.attr("data-src")
-            .ifBlank { image.attr("data-lazy-src") }
-            .ifBlank { image.attr("data-original") }
-            .ifBlank { image.attr("data-original-src") }
-            .ifBlank { image.attr("data-srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { image.attr("data-cfsrc") }
-            .ifBlank { image.attr("data-bg") }
-            .ifBlank { image.attr("data-background") }
-            .ifBlank { image.attr("data-poster") }
-            .ifBlank { image.attr("data-lazyload") }
-            .ifBlank { image.attr("src") }
+        val image = element.selectFirst("img")
+        val raw = image?.attr("data-src").orEmpty()
+            .ifBlank { image?.attr("data-lazy-src").orEmpty() }
+            .ifBlank { image?.attr("data-original").orEmpty() }
+            .ifBlank { image?.attr("data-original-src").orEmpty() }
+            .ifBlank { image?.attr("data-srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { image?.attr("data-lazy-srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { image?.attr("srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { image?.attr("data-cfsrc").orEmpty() }
+            .ifBlank { image?.attr("data-bg").orEmpty() }
+            .ifBlank { image?.attr("data-background").orEmpty() }
+            .ifBlank { image?.attr("data-poster").orEmpty() }
+            .ifBlank { image?.attr("data-lazyload").orEmpty() }
+            .ifBlank { image?.attr("src").orEmpty() }
+            .ifBlank { element.attr("data-bg") }
+            .ifBlank { element.attr("data-background") }
+            .ifBlank { Regex("""url\(['"]?(.*?)['"]?\)""").find(element.attr("style"))?.groupValues?.getOrNull(1).orEmpty() }
         return absolute(raw)
     }
 
@@ -177,6 +180,16 @@ class AnichinProvider : MainAPI() {
     ): Boolean {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
+
+        doc.select("[data-content]").forEach { payload ->
+            val encoded = payload.attr("data-content")
+            val html = runCatching { String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)) }.getOrDefault(encoded)
+            val fragment = org.jsoup.Jsoup.parseBodyFragment(html, data)
+            fragment.select("iframe[src], iframe[data-src], video source[src], source[src], [data-src], [data-url]").forEach { player ->
+                val raw = player.attr("src").ifBlank { player.attr("data-src") }.ifBlank { player.attr("data-url") }
+                if (raw.startsWith("http")) candidates.add(raw) else if (raw.startsWith("//")) candidates.add("https:$raw")
+            }
+        }
 
         doc.select("iframe[src], iframe[data-src], video source[src], video[src], " +
             "[data-src], [data-url], [data-embed], [data-link], [data-content]").forEach { element ->
