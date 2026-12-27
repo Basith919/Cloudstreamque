@@ -180,8 +180,10 @@ class AniSailProvider : MainAPI() {
                     ) { referer = data })
                     found = true
                 } else {
-                    loadExtractor(link, data, subtitleCallback, callback)
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                    callback(extracted)
                     found = true
+                }
                 }
             } catch (_: Exception) {
                 // Continue to the next public embed.
