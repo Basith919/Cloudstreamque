@@ -132,7 +132,7 @@ class AniSailProvider : MainAPI() {
             if (!href.startsWith(mainUrl) || href == url) return@mapNotNull null
             val label = titleOf(a)
             if (label.isBlank() || (!label.contains("episode", true) && !href.contains("episode", true))) return@mapNotNull null
-            val number = Regex("""(?i)episode\s*(\d+(?:\\.\d+)?)""")
+            val number = Regex("""(?i)episode\s*(\d+(?:\.\d+)?)""")
                 .find(label)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
             newEpisode(href) {
                 name = label
