@@ -30,7 +30,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
         mainPageOf("/ongoing" to "Ongoing"),
         mainPageOf("/completed" to "Completed"),
         mainPageOf("/movie" to "Movie"),
-        mainPageOf("/anime-list" to "Semua Anime")
+        mainPageOf("/all" to "Semua Anime")
     ).flatten()
 
     private val userAgent =
