@@ -24,12 +24,10 @@ class AnimeKuProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.Anime, TvType.Movie)
 
     override val mainPage = listOf(
-        mainPageOf("" to "Beranda"),
-        mainPageOf("/anime-list" to "Daftar Anime"),
+        mainPageOf("/latest/" to "Anime Terbaru"),
+        mainPageOf("/donghua-list" to "Donghua Terbaru"),
         mainPageOf("/movie" to "Movie"),
-        mainPageOf("/jadwal" to "Jadwal"),
-        mainPageOf("/genre" to "Genre"),
-        mainPageOf("/donghua-list" to "Donghua")
+        mainPageOf("/type-anime/ova/" to "OVA / ONA")
     ).flatten()
 
     private val headers = mapOf(
