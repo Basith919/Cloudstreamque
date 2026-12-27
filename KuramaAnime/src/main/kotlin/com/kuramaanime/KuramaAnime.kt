@@ -9,6 +9,7 @@ import java.net.URLEncoder
 class KuramaAnimePlugin : BasePlugin() {
     override fun load() {
         registerMainAPI(KuramaAnimeProvider())
+        registerMainAPI(AnimeInWebProvider())
     }
 }
 
