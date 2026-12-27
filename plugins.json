@@ -20,6 +20,46 @@
         "fileHash": "sha256-0adad83d952acecd670120c67d1d1c9fb44f44a3c490b78848be1cb090eba27b"
     },
     {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AnimeInWeb.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "AnimeInWeb",
+        "internalName": "AnimeInWeb",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Provider AnimeInWeb: katalog anime, detail, episode, dan pemutar dari embed publik.",
+        "fileSize": 14668,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-647a7e4322d72ad0b10400eaa2228dbb7abb9490e60a38d77ad0dc91c945f5d2"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AniSail.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "AniSail",
+        "internalName": "AniSail",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Katalog AnimeSail: episode terbaru, detail anime, daftar episode, dan embed player publik.",
+        "fileSize": 16113,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-a19a8846d9d018ac4ac8686229a4725a548085ed0bd60c322e7464c76553f00a"
+    },
+    {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/KuramaAnime.cs3",
         "status": 2,
         "version": -1,
