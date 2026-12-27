@@ -1,0 +1,8 @@
+{
+  "name": "Cloudstreamque",
+  "description": "Repository ekstensi anime Indonesia: KuramaAnime, Anichin, dan Samehadaku.",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/Basith919/Cloudstreamque/main/plugins.json"
+  ]
+}
