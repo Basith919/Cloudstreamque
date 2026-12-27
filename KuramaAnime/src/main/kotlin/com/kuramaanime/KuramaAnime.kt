@@ -24,7 +24,7 @@ class KuramaAnimePlugin : BasePlugin() {
  */
 class KuramaAnimeProvider : MainAPI() {
     override var name = "KuramaAnime"
-    override var mainUrl = "https://v10.kuramanime.blog"
+    override var mainUrl = "https://v9.kuramanime.work"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
@@ -44,8 +44,11 @@ class KuramaAnimeProvider : MainAPI() {
 
     private fun absolute(value: String?): String? {
         if (value.isNullOrBlank()) return null
-        return if (value.startsWith("http")) value
-        else "${mainUrl}/${value.trimStart('/')}"
+        return when {
+            value.startsWith("http://") || value.startsWith("https://") -> value
+            value.startsWith("//") -> "https:$value"
+            else -> "${mainUrl.trimEnd('/')}/${value.trimStart('/')}"
+        }
     }
 
     private fun cardElements(doc: Document): List<Element> {
@@ -69,6 +72,11 @@ class KuramaAnimeProvider : MainAPI() {
             image?.let {
                 it.attr("data-src")
                     .ifBlank { it.attr("data-lazy-src") }
+                    .ifBlank { it.attr("data-original") }
+                    .ifBlank { it.attr("data-original-src") }
+                    .ifBlank { it.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+                    .ifBlank { it.attr("data-srcset").substringBefore(",").substringBefore(" ") }
+                    .ifBlank { it.attr("srcset").substringBefore(",").substringBefore(" ") }
                     .ifBlank { it.attr("src") }
             }
         )
@@ -129,8 +137,12 @@ class KuramaAnimeProvider : MainAPI() {
             doc.selectFirst("meta[property=og:image]")?.attr("content")
         )
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
-        val episodes = doc.select(
-            "a[href*='episode'], a[href*='eps-'], a[href*='nonton']"
+        val embeddedEpisodeHtml = doc.select("[data-content]").joinToString("\n") { it.attr("data-content") }
+        val episodeDoc = if (embeddedEpisodeHtml.isNotBlank()) {
+            org.jsoup.Jsoup.parseBodyFragment(embeddedEpisodeHtml, url)
+        } else doc
+        val episodes = episodeDoc.select(
+            "a[href*='episode'], a[href*='eps-'], a[href*='nonton'], .episode__navigations a, .popover-body a, #animeList a"
         ).mapNotNull { anchor ->
             val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
             if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
@@ -162,10 +174,13 @@ class KuramaAnimeProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
-        doc.select("iframe[src], iframe[data-src], video source[src]").forEach { element ->
+        doc.select("iframe[src], iframe[data-src], video source[src], video[src], [data-src], [data-url], [data-embed], [data-link]").forEach { element ->
             val raw = element.attr("src")
                 .ifBlank { element.attr("data-src") }
                 .ifBlank { element.attr("href") }
+                .ifBlank { element.attr("data-url") }
+                .ifBlank { element.attr("data-embed") }
+                .ifBlank { element.attr("data-link") }
                 .trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
