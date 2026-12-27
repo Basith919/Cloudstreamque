@@ -4,8 +4,7 @@ Repository provider CloudStream.
 
 ## Provider
 
-- **OtakuDesu Digital** — https://otakudesu.digital/
-- **AnimeKU** — https://animeku.tv/
+- **AnimeKU** — URL sumber menunggu konfirmasi pengguna.
 
 ## Fitur
 
@@ -20,7 +19,6 @@ Repository provider CloudStream.
 Memerlukan JDK 17 dan Android SDK.
 
 ```bash
-gradle :OtakuDesuDigital:make
 gradle :AnimeKU:make
 gradle make makePluginsJson
 ```
