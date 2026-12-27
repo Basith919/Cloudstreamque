@@ -260,7 +260,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
         val isEpisodePage = url.contains("/ep-") || url.contains("/episode/") || url.contains("/watch/")
         // The current site renders a "Daftar episode" section for movies too.
         // Use the detail metadata's "Tipe Movie" label instead of that section's presence.
-        val movieType = Regex("""(?is)\\bTipe\\s*Movie\\b""").containsMatchIn(doc.text()) ||
+        val movieType = Regex("""(?is)\bTipe\s*Movie\b""").containsMatchIn(doc.text()) ||
             doc.selectFirst("h1")?.parent()?.parent()?.text()?.contains("Movie", ignoreCase = true) == true
 
         if (isEpisodePage) {
