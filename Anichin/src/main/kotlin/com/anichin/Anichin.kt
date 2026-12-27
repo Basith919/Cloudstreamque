@@ -43,7 +43,11 @@ class AnichinProvider : MainAPI() {
         return "$mainUrl/${value.trimStart('/')}"
     }
 
-    private suspend fun document(url: String): Document = app.get(url).document
+    private val browserHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/137.0.0.0 Mobile Safari/537.36",
+        "Referer" to "$mainUrl/"
+    )
+    private suspend fun document(url: String): Document = app.get(url, headers = browserHeaders).document
 
     private fun posterOf(element: Element): String? {
         val image = element.selectFirst("img")
@@ -68,8 +72,8 @@ class AnichinProvider : MainAPI() {
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            "a[href]:has(img), .listupd .bsx a, .listupd .bs a, " +
-                ".list-mode a, .bsx a, .bs a, article a, .anime-card a"
+            ".releases.latesthome + .listupd article.bs, .listupd.normal article.bs, .listupd article.bs, " +
+                "article.bs, a[href]:has(img), .listupd .bsx a, .listupd .bs a, .list-mode a, .bsx a, .bs a, article a, .anime-card a"
         )
 
         val seen = mutableSetOf<String>()
@@ -86,15 +90,19 @@ class AnichinProvider : MainAPI() {
     }
 
     private fun toSearchResult(element: Element): SearchResponse? {
-        val href = absolute(element.attr("href")) ?: return null
-        val title = element.attr("title")
+        val anchor = if (element.hasAttr("href")) element else element.selectFirst(".bsx > a[href], a[href]") ?: return null
+        val href = absolute(anchor.attr("href")) ?: return null
+        val title = element.selectFirst(".tt h2, .tt")?.text()?.trim().orEmpty()
+            .ifBlank { anchor.attr("title") }
+            .ifBlank { element.attr("title") }
             .ifBlank { element.selectFirst("img")?.attr("alt").orEmpty() }
             .ifBlank { element.text() }
             .trim()
         if (title.isBlank()) return null
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
-            posterUrl = posterOf(element)
+            posterUrl = posterOf(element).orEmpty().ifBlank { posterOf(anchor).orEmpty() }.ifBlank { null }
+            posterHeaders = browserHeaders
         }
     }
 
@@ -166,6 +174,7 @@ class AnichinProvider : MainAPI() {
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             posterUrl = poster
             this.plot = plot
+            this.posterHeaders = browserHeaders
             if (episodeLinks.isNotEmpty()) {
                 addEpisodes(DubStatus.Subbed, episodeLinks)
             }
