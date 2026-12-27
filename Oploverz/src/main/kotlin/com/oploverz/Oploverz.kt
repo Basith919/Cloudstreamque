@@ -66,7 +66,7 @@ class OploverzProvider : MainAPI() {
     private fun cards(doc: Document): List<Element> {
         val selectors = listOf(
             ".listupd .bs", ".listupd article", ".venz ul li", ".animepost",
-            ".postbody .bixbox .bs", "article", ".latest-episode"
+            ".postbody .bixbox .bs", ".series-card", ".anime-card", "article"
         )
         val found = linkedMapOf<String, Element>()
         selectors.forEach { selector ->
@@ -77,6 +77,13 @@ class OploverzProvider : MainAPI() {
                 if (title.isNotBlank() && href.startsWith(mainUrl) &&
                     !href.contains("/category/") && !href.contains("/genre/") &&
                     !href.contains("/tag/")) found.putIfAbsent(href, item)
+            }
+        }
+        doc.select("a[href*='/series/']").forEach { a ->
+            val href = absolute(a.attr("href")) ?: return@forEach
+            val title = titleOf(a)
+            if (title.isNotBlank() && !href.contains("/episode/")) {
+                found.putIfAbsent(href, a)
             }
         }
         if (found.isEmpty()) {
@@ -93,7 +100,7 @@ class OploverzProvider : MainAPI() {
     }
 
     private fun result(item: Element): SearchResponse? {
-        val anchor = item.selectFirst("a[href]:has(img), a[href]") ?: return null
+        val anchor = if (item.tagName() == "a") item else item.selectFirst("a[href]:has(img), a[href]") ?: return null
         val href = absolute(anchor.attr("href")) ?: return null
         val title = titleOf(item).ifBlank { return null }
         val poster = imageOf(item)
@@ -140,7 +147,7 @@ class OploverzProvider : MainAPI() {
         if (!isEpisode) {
             val episodeElements = doc.select(
                 ".episodelist a[href], .episode-list a[href], .eplister a[href], " +
-                    ".bixbox ul li a[href], a[href*='/episode/']"
+                    ".bixbox ul li a[href], .episodes a[href], a[href*='/episode/']"
             )
             val episodes = episodeElements.mapNotNull { a ->
                 val href = absolute(a.attr("href")) ?: return@mapNotNull null
@@ -191,11 +198,22 @@ class OploverzProvider : MainAPI() {
             absolute(raw)?.let { if (it != data && it != mainUrl) candidates.add(it) }
         }
 
-        // WordPress player tabs may expose encoded URLs in data attributes or option values.
-        doc.select("[data-src], [data-url], [data-embed], .mobius option, .player-option option").forEach { el ->
-            listOf("data-src", "data-url", "data-embed", "value").forEach { attr ->
-                val raw = el.attr(attr)
+        // Oploverz episode pages expose external download mirrors (e.g. OneDrive/FileDon)
+        // as quality-labelled links rather than always using an iframe player.
+        doc.select("a[href]").forEach { a ->
+            val label = a.text().trim()
+            val href = absolute(a.attr("href")) ?: return@forEach
+            val qualityOrHost = Regex("(?i)(480p|720p|1080p|2160p|one\\s*drive|filedon|gdakira|download|mirror)")
+                .containsMatchIn(label)
+            if (qualityOrHost && !href.startsWith(mainUrl)) candidates.add(href)
+        }
+
+        // Player tabs may store the actual URL in data attributes or option values.
+        doc.select("[data-src], [data-url], [data-embed], [data-link], .mobius option, .player-option option").forEach { el ->
+            listOf("data-src", "data-url", "data-embed", "data-link", "value").forEach { attr ->
+                val raw = el.attr(attr).trim()
                 if (raw.startsWith("http")) candidates.add(raw)
+                else if (raw.startsWith("//")) absolute(raw)?.let(candidates::add)
             }
         }
 
