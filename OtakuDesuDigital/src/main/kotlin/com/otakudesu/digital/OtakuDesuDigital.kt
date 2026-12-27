@@ -178,21 +178,33 @@ class OtakuDesuDigitalProvider : MainAPI() {
             element.attr("data-link"),
             element.attr("data-episode-url"),
             element.attr("data-watch"),
-            element.attr("data-target")
+            element.attr("data-target"),
+            element.attr("data-player-url"),
+            element.attr("data-embed-url"),
+            element.attr("data-id"),
+            element.attr("data-value"),
+            element.attr("value")
         ).firstOrNull { it.isNotBlank() }
         if (!raw.isNullOrBlank() && raw != "#" && !raw.startsWith("javascript:")) return absolute(raw)
         val onclick = element.attr("onclick")
         val fromScript = Regex("""['"]((?:https?:)?//[^'"]+|/[^'"]+)['"]""")
             .find(onclick)?.groupValues?.getOrNull(1)
-        return absolute(fromScript)
+        if (!fromScript.isNullOrBlank()) return absolute(fromScript)
+        val identifier = sequenceOf(
+            element.attr("data-episode-id"), element.attr("data-id"),
+            element.attr("data-value"), element.attr("value"), element.attr("id")
+        ).firstOrNull { it.isNotBlank() && it != "#" }
+        return identifier?.let { "$pageUrl?episode=${URLEncoder.encode(it, "UTF-8")}" }
     }
 
     private fun episodesFrom(doc: Document, pageUrl: String): List<Episode> {
         val selectors = listOf(
             "a[href*='/episode/']", "a[href*='/ep-']", "a[href*='/watch/']",
             "[data-episode-url]", "[data-episode] a", ".episode-list a",
-            ".episodes a", ".episode-item a", ".episode a", "button[data-episode]",
-            "a[data-episode]", "[data-episode-id]"
+            ".episodes a", ".episode-item a", ".episode a", ".episode-grid button",
+            ".episode-grid a", "[class*=episode] button", "[class*=episode] a",
+            "button[data-episode]", "a[data-episode]", "[data-episode-id]",
+            "button[onclick*=episode]", "a[onclick*=episode]"
         ).joinToString(",")
         val found = linkedMapOf<String, Episode>()
         doc.select(selectors).forEach { element ->
@@ -219,11 +231,8 @@ class OtakuDesuDigitalProvider : MainAPI() {
                 val label = element.text().trim()
                 val number = episodeNumber(label) ?: return@forEach
                 if (number !in 1..2000 || label.length > 32) return@forEach
-                val target = episodeUrl(element)
-                    ?: element.attr("data-episode-id").takeIf { it.isNotBlank() }?.let {
-                        "$pageUrl?episode=$it"
-                    }
-                if (target != null) {
+                val target = episodeUrl(element) ?: "$pageUrl?episode=$number"
+                if (target.isNotBlank()) {
                     found[target] = newEpisode(target) {
                         name = "Episode $number"
                         episode = number
@@ -252,8 +261,10 @@ class OtakuDesuDigitalProvider : MainAPI() {
             .filter { it.isNotBlank() }.distinct()
         val episodeList = episodesFrom(doc, url)
         val isEpisodePage = url.contains("/ep-") || url.contains("/episode/") || url.contains("/watch/")
-        val movieType = doc.text().contains("Movie", ignoreCase = true) &&
-            !doc.text().contains("Daftar episode", ignoreCase = true)
+        // The current site renders a "Daftar episode" section for movies too.
+        // Use the detail metadata's "Tipe Movie" label instead of that section's presence.
+        val movieType = Regex("""(?is)\\bTipe\\s*Movie\\b""").containsMatchIn(doc.text()) ||
+            doc.selectFirst("h1")?.parent()?.parent()?.text()?.contains("Movie", ignoreCase = true) == true
 
         if (isEpisodePage) {
             val episode = newEpisode(url) {
@@ -308,8 +319,9 @@ class OtakuDesuDigitalProvider : MainAPI() {
             val label = (element.text() + " " + element.attr("title") + " " + element.attr("aria-label")).lowercase()
             val looksLikePlayer = label.contains("buka player") || label.contains("server") ||
                 label.contains("play") || element.tagName() in listOf("iframe", "source", "video") ||
-                raw.contains("edgerelay") || raw.contains("/embed/") ||
-                raw.contains(".m3u8") || raw.contains(".mp4")
+                raw.contains("edgerelay", true) || raw.contains("/embed/") ||
+                raw.contains(".m3u8") || raw.contains(".mp4") ||
+                element.attr("data-server").isNotBlank() || element.attr("data-player-url").isNotBlank()
             val absoluteUrl = absolute(raw)
             if (looksLikePlayer && absoluteUrl != null &&
                 !absoluteUrl.contains("otakudesu.digital/api/assets") &&
@@ -380,6 +392,24 @@ class OtakuDesuDigitalProvider : MainAPI() {
         val sourceDoc = runCatching { document(data) }.getOrNull() ?: return false
         val playerUrls = collectPlayerUrls(sourceDoc, data)
         for (link in playerUrls) {
+            // Otakudesu's current player uses a signed EdgeRelay endpoint. It is not
+            // a standard extractor host, so expose the returned media endpoint directly
+            // while retaining the source page as Referer.
+            if (link.contains("edgerelay.cc/otakudesu-media/", ignoreCase = true)) {
+                callback(
+                    newExtractorLink(
+                        source = name,
+                        name = "OtakuDesu EdgeRelay",
+                        url = link,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = data
+                        this.quality = Qualities.Unknown.value
+                    }
+                )
+                found = true
+                continue
+            }
             runCatching {
                 loadExtractor(link, data, subtitleCallback) { extracted ->
                     callback(extracted)
