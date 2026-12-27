@@ -33,6 +33,7 @@ class AnichinProvider : MainAPI() {
         mainPageOf("/anime/?order=update" to "Donghua Terbaru"),
         mainPageOf("/anime/" to "Daftar Donghua"),
         mainPageOf("/anime/list-mode/" to "Daftar Donghua (List)"),
+        mainPageOf("/?order=update&status=&type=Movie" to "Film Donghua"),
         mainPageOf("/page/2/" to "Episode Sebelumnya")
     ).flatten()
 
@@ -198,7 +199,8 @@ class AnichinProvider : MainAPI() {
         fun collectPlayerMarkup(markup: String) {
             val fragment = org.jsoup.Jsoup.parse(markup, data)
             fragment.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], " +
-                "[data-src], [data-url], [data-embed], [data-link]").forEach { player ->
+                "[data-src], [data-url], [data-embed], [data-link], a[href*='puterin'], a[href*='/e/'], " +
+                "a[href*='embed'], a[href*='stream'], a[href*='player'], a[href*='.mp4'], a[href*='.m3u8']").forEach { player ->
                 val raw = player.attr("src")
                     .ifBlank { player.attr("data-src") }
                     .ifBlank { player.attr("data-url") }
@@ -228,7 +230,7 @@ class AnichinProvider : MainAPI() {
 
         // Doodstream-style WordPress player tabs are loaded dynamically through
         // admin-ajax.php; parse each tab's data-nume and request its embed markup.
-        val postId = Regex("""postid-(\\d+)""").find(doc.body().className())?.groupValues?.getOrNull(1)
+        val postId = Regex("""postid-(\d+)""").find(doc.body().className())?.groupValues?.getOrNull(1)
             ?: doc.selectFirst("input[name=post_id], input[name=post]")?.let {
                 it.attr("value").ifBlank { it.attr("data-id") }
             }
@@ -288,13 +290,16 @@ class AnichinProvider : MainAPI() {
         }
 
         doc.select("iframe[src], iframe[data-src], video source[src], video[src], " +
-            "[data-src], [data-url], [data-embed], [data-link], [data-content]").forEach { element ->
+            "[data-src], [data-url], [data-embed], [data-link], [data-content], " +
+            "a[href*='puterin'], a[href*='/e/'], a[href*='embed'], a[href*='stream'], a[href*='player'], " +
+            "a[href*='.mp4'], a[href*='.m3u8'], select option[value]").forEach { element ->
             val raw = element.attr("src")
                 .ifBlank { element.attr("data-src") }
                 .ifBlank { element.attr("href") }
                 .ifBlank { element.attr("data-url") }
                 .ifBlank { element.attr("data-embed") }
                 .ifBlank { element.attr("data-link") }
+                .ifBlank { element.attr("value") }
                 .trim()
             if (raw.isBlank()) return@forEach
             val resolved = when {
