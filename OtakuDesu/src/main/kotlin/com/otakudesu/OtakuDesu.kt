@@ -165,7 +165,7 @@ class OtakuDesuProvider : MainAPI() {
         val actions = (actionValues + listOf(
             "aa1208d27f29ca340c92c66d1926f13f",
             "2a3505c93b0035d3f455df82bf976b84",
-            "player_ajax"
+            "player_ajax", "get_player", "load_player"
         )).distinct()
 
         var nonce = doc.selectFirst("input#nonce, input[name=nonce], #nonce")?.attr("value").orEmpty()
@@ -221,13 +221,17 @@ class OtakuDesuProvider : MainAPI() {
         }
 
         val mirrorElements = doc.select(
-            ".mirrorstream li a, ul.mirrorstream li a, #server ul li, .server ul li, " +
-                "ul.mirror li a, .mirror li a, [data-content], [data-id][data-nume], " +
-                "li[data-content] a, .call-ajax a"
+            ".mirrorstream li a, ul.mirrorstream li a, #server ul li, #server a, .server ul li, .server a, " +
+                "ul.mirror li a, .mirror li a, .m-servers a, .server-list a, " +
+                "[data-content], [data-id][data-nume], [data-src], [data-embed], " +
+                "li[data-content] a, .call-ajax a, .download-eps a"
         )
         for ((index, element) in mirrorElements.withIndex()) {
-            val content = element.attr("data-content").ifBlank { element.attr("data-id") }
+            val content = element.attr("data-content").ifBlank { element.attr("data-src") }
+                .ifBlank { element.attr("data-embed") }.ifBlank { element.attr("data-id") }
+                .ifBlank { element.attr("href") }
                 .ifBlank { element.closest("[data-content]")?.attr("data-content").orEmpty() }
+                .ifBlank { element.closest("[data-src]")?.attr("data-src").orEmpty() }
                 .ifBlank { element.closest("[data-id]")?.attr("data-id").orEmpty() }.trim()
             if (content.isBlank()) continue
             val label = element.text().trim().ifBlank { element.attr("title") }.ifBlank { "Server " + (index + 1) }
