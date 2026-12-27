@@ -1,1 +1,23 @@
-[]
+[
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/OtakuDesuDigital.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "OtakuDesuDigital",
+        "internalName": "OtakuDesuDigital",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Provider OtakuDesu Digital: katalog, pencarian, movie, detail anime, episode, dan player dari tautan embed publik.",
+        "fileSize": 19707,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "Movie"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-70689f7ec8172a2da1166240aa65aefe7bd7271964f3e7fea023a804e9f80e69"
+    }
+]

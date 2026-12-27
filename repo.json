@@ -1,6 +1,6 @@
 {
   "name": "Cloudstreamque",
-  "description": "Repository ekstensi anime Indonesia: KuramaAnime, Anichin, Samehadaku, AnimeInWeb, AniSail, AlqAnime, Donghive, OtakuDesu, dan Oploverz.",
+  "description": "Repository CloudStream dengan provider OtakuDesu Digital.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/plugins.json"
