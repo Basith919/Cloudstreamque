@@ -1,6 +1,8 @@
 package com.anichin
 
 import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.plugins.BasePlugin
+import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.utils.*
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -11,6 +13,7 @@ import java.net.URLEncoder
  * Parses public donghua catalogue and episode metadata only.
  * Video-host extraction is intentionally not implemented.
  */
+@CloudstreamPlugin
 class AnichinPlugin : BasePlugin() {
     override fun load() {
         registerMainAPI(AnichinProvider())
