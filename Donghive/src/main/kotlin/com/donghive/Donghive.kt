@@ -77,7 +77,7 @@ class DonghiveProvider : MainAPI() {
         val base = absolute(request.data) ?: return null
         val url = when {
             page <= 1 -> base
-            base.contains("page=") -> base.replace(Regex("page=\\d+"), "page=$page")
+            base.contains("page=") -> base.replace(Regex("page=\d+"), "page=$page")
             base.endsWith("/") -> "${base}page/$page/"
             else -> "${base.trimEnd('/')}/page/$page/"
         }
@@ -93,7 +93,7 @@ class DonghiveProvider : MainAPI() {
     }
 
     private fun episodeNumber(value: String): Int? =
-        Regex("""(?i)(?:episode|ep)\\s*[-:#]?\\s*(\\d+)""")
+        Regex("""(?i)(?:episode|ep)\s*[-:#]?\s*(\d+)""")
             .find(value)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     private fun isEpisodeLink(element: Element): Boolean {
@@ -115,7 +115,7 @@ class DonghiveProvider : MainAPI() {
         }
         val seriesTitle = if (isSeries) pageTitle else {
             seriesAnchor?.text()?.trim()
-                ?: pageTitle.replace(Regex("""(?i)\\s*(?:episode|ep)\\s*[-:#]?\\s*\\d+.*$"""), "").trim()
+                ?: pageTitle.replace(Regex("""(?i)\s*(?:episode|ep)\s*[-:#]?\s*\d+.*$"""), "").trim()
         }.ifBlank { pageTitle }
 
         val imageElement = doc.selectFirst(".thumb img, .poster img, .animeposter img, .bigcover img, article img, img")
