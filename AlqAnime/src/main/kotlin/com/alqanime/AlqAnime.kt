@@ -26,7 +26,7 @@ class AlqAnimeProvider : MainAPI() {
     override val mainPage = listOf(
         mainPageOf("/" to "Rilisan Terbaru"),
         mainPageOf("/page/2/" to "Rilisan Sebelumnya")
-    )
+    ).flatten()
 
     private fun absolute(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
