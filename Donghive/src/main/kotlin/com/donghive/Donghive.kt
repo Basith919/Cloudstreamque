@@ -36,8 +36,11 @@ class DonghiveProvider : MainAPI() {
         return "${mainUrl.trimEnd('/')}/${raw.trimStart('/')}"
     }
 
-    private suspend fun getDoc(url: String): Document =
-        app.get(url, headers = mapOf("User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36")).document
+    private val browserHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/137.0.0.0 Mobile Safari/537.36",
+        "Referer" to "$mainUrl/"
+    )
+    private suspend fun getDoc(url: String): Document = app.get(url, headers = browserHeaders).document
 
     private fun poster(element: Element): String? {
         val img = element.selectFirst("img")
@@ -86,6 +89,7 @@ class DonghiveProvider : MainAPI() {
         val title = cardTitle(element).ifBlank { return null }
         return newAnimeSearchResponse(title, href, TvType.Anime) {
             posterUrl = poster(element)
+            posterHeaders = browserHeaders
         }
     }
 
@@ -162,6 +166,7 @@ class DonghiveProvider : MainAPI() {
 
         return newAnimeLoadResponse(seriesTitle, url, TvType.Anime) {
             posterUrl = imageUrl
+            posterHeaders = browserHeaders
             this.plot = plot
             this.tags = genres
             if (episodes.isNotEmpty()) {
