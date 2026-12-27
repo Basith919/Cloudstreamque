@@ -148,26 +148,50 @@ class KuramaAnimeProvider : MainAPI() {
             doc.selectFirst("meta[property=og:image]")?.attr("content")
         )
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
-        val embeddedEpisodeHtml = doc.select("[data-content]").joinToString("\n") { it.attr("data-content") }
+        val embeddedEpisodeHtml = doc.selectFirst("a#episodeLists")?.attr("data-content").orEmpty()
         val episodeDoc = if (embeddedEpisodeHtml.isNotBlank()) {
             org.jsoup.Jsoup.parseBodyFragment(embeddedEpisodeHtml, url)
         } else doc
-        val episodes = episodeDoc.select(
-            "a[href*='episode'], a[href*='eps-'], a[href*='nonton'], .episode__navigations a, .popover-body a, #animeList a"
-        ).mapNotNull { anchor ->
-            val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
-            if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
-            val episodeTitle = anchor.text().trim()
-                .ifBlank { anchor.attr("title").trim() }
-            if (episodeTitle.isBlank()) return@mapNotNull null
-            val number = Regex(
-                """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
-            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
-            newEpisode(episodeUrl) {
-                name = episodeTitle
-                episode = number
+        val limits = episodeDoc.select("a.btn-secondary")
+        val episodes = if (limits.size >= 2) {
+            val startNumber = limits[0].text().filter { it.isDigit() }.toIntOrNull()
+            val endNumber = limits[1].text().filter { it.isDigit() }.toIntOrNull()
+            if (startNumber != null && endNumber != null && endNumber >= startNumber && endNumber - startNumber < 3000) {
+                (startNumber..endNumber).map { number ->
+                    newEpisode(url.trimEnd('/') + "/episode/" + number) {
+                        name = "Episode $number"
+                        episode = number
+                    }
+                }
+            } else emptyList()
+        } else {
+            episodeDoc.select("a[href]").filterNot { it.attr("href").contains("batch", true) }.mapNotNull { anchor ->
+                val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
+                if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
+                val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
+                val number = Regex("""(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)""")
+                    .find(episodeTitle + " " + anchor.attr("href"))?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
+                    ?: return@mapNotNull null
+                newEpisode(episodeUrl) {
+                    name = episodeTitle.ifBlank { "Episode $number" }
+                    episode = number
+                }
             }
-        }.distinctBy { it.data }
+        }.ifEmpty {
+            doc.select("a[href*='episode'], a[href*='eps-'], a[href*='nonton'], .episode__navigations a, .popover-body a, #animeList a")
+                .mapNotNull { anchor ->
+                    val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
+                    if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
+                    val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
+                    val number = Regex("""(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)""")
+                        .find(episodeTitle + " " + anchor.attr("href"))?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
+                        ?: return@mapNotNull null
+                    newEpisode(episodeUrl) {
+                        name = episodeTitle.ifBlank { "Episode $number" }
+                        episode = number
+                    }
+                }
+        }.distinctBy { it.data }.sortedBy { it.episode ?: 0 }
 
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             this.posterUrl = poster
@@ -184,67 +208,105 @@ class KuramaAnimeProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val doc = app.get(data, headers = browserHeaders).document
-        val scriptName = doc.selectFirst("[data-kps]")?.attr("data-kps")?.takeIf { it.isNotBlank() } ?: return false
-        val csrf = doc.selectFirst("meta[name=csrf-token]")?.attr("content")?.takeIf { it.isNotBlank() } ?: return false
-
-        val script = app.get("$mainUrl/assets/js/$scriptName.js", headers = browserHeaders).text
-        val envMatch = Regex("""window\.process\s*=\s*\{[\s\S]*?env:\s*\{([\s\S]*?)\}[\s\S]*?\}""").find(script) ?: return false
-        val env = envMatch.groupValues[1]
+        val origin = data.substringBefore("://") + "://" + data.substringAfter("://").substringBefore("/")
+        val scriptName = doc.selectFirst("[data-kps]")?.attr("data-kps")?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("[data-kk]")?.attr("data-kk")?.takeIf { it.isNotBlank() }
+            ?: return false
+        val csrf = doc.selectFirst("meta[name=csrf-token]")?.attr("content")?.takeIf { it.isNotBlank() }
+            ?: return false
+        val script = app.get("$origin/assets/js/$scriptName.js", headers = browserHeaders).text
+        val envMatch = Regex("""window\.process\s*=\s*\{[\s\S]*?env:\s*\{([\s\S]*?)\}[\s\S]*?\}""").find(script)
+            ?: return false
         val values = mutableMapOf<String, String>()
-        Regex("""(\w+):\s*['"]([^'"]+)['"]""").findAll(env).forEach {
+        Regex("""(\w+):\s*['"]([^'"]+)['"]""").findAll(envMatch.groupValues[1]).forEach {
             values[it.groupValues[1]] = it.groupValues[2]
         }
-        val authPath = (values["MIX_PREFIX_AUTH_ROUTE_PARAM"] ?: "") + (values["MIX_AUTH_ROUTE_PARAM"] ?: "")
+        val authPath = values["MIX_PREFIX_AUTH_ROUTE_PARAM"].orEmpty() + values["MIX_AUTH_ROUTE_PARAM"].orEmpty()
         val tokenParam = values["MIX_PAGE_TOKEN_KEY"].orEmpty()
         val serverParam = values["MIX_STREAM_SERVER_KEY"].orEmpty()
-        val tokenId = (values["MIX_AUTH_KEY"] ?: "") + ":" + (values["MIX_AUTH_TOKEN"] ?: "")
+        val tokenId = values["MIX_AUTH_KEY"].orEmpty() + ":" + values["MIX_AUTH_TOKEN"].orEmpty()
         if (authPath.isBlank() || tokenParam.isBlank() || serverParam.isBlank()) return false
 
+        val authScriptPath = doc.selectFirst("#tokenAuthJs")?.attr("value").orEmpty()
+        var authorization = ""
+        if (authScriptPath.isNotBlank()) {
+            try {
+                val authScriptUrl = if (authScriptPath.startsWith("http")) authScriptPath
+                    else if (authScriptPath.startsWith("/")) origin + authScriptPath
+                    else origin + "/" + authScriptPath
+                val authScript = app.get(authScriptUrl, headers = browserHeaders).text
+                authorization = Regex("""(?i)["']authorization["']\s*[:=]\s*["']([^"']+)["']""")
+                    .find(authScript)?.groupValues?.getOrNull(1).orEmpty()
+            } catch (_: Exception) { }
+        }
+
+        val supported = setOf("kuramadrive", "kuramadrive-v2", "filelions", "filemoon", "mega", "streamwish", "streamtape", "vidguard")
         val servers = doc.select("select#changeServer > option")
             .map { it.attr("value") to it.text().substringBefore(" (").trim() }
-            .filter { supportedHosters.contains(it.first) }
+            .filter { supported.contains(it.first) }
         if (servers.isEmpty()) return false
+
+        val headers = browserHeaders + mapOf("Referer" to data, "X-Requested-With" to "XMLHttpRequest")
+        val checkEp = doc.selectFirst("#checkEp")?.attr("value").orEmpty()
+        val pageNumber = if (checkEp.isNotBlank()) {
+            runCatching {
+                val checkUrl = if (checkEp.startsWith("http")) checkEp else origin + "/" + checkEp.trimStart('/')
+                app.get(checkUrl, headers = headers + mapOf("X-CSRF-TOKEN" to csrf)).text.trim().trim('"')
+            }.getOrDefault("1").ifBlank { "1" }
+        } else "1"
 
         var found = false
         for ((server, label) in servers) {
             try {
                 val requestId = (1..8).map { (('a'..'z') + ('0'..'9')).random() }.joinToString("")
-                val authHeaders = browserHeaders + mapOf(
+                val authHeaders = headers + mapOf(
                     "X-CSRF-TOKEN" to csrf,
                     "X-Fuck-ID" to tokenId,
                     "X-Request-ID" to requestId,
-                    "X-Request-Index" to "0",
-                    "X-Requested-With" to "XMLHttpRequest"
+                    "X-Request-Index" to "0"
                 )
-                val hash = app.get("$mainUrl/$authPath", headers = authHeaders).text.trim().trim('"')
+                val hash = app.get(origin + "/" + authPath.trimStart('/'), headers = authHeaders).text.trim().trim('"')
                 if (hash.isBlank()) continue
                 val separator = if (data.contains("?")) "&" else "?"
                 val playerUrl = data + separator +
                     java.net.URLEncoder.encode(tokenParam, "UTF-8") + "=" + java.net.URLEncoder.encode(hash, "UTF-8") +
-                    "&" + java.net.URLEncoder.encode(serverParam, "UTF-8") + "=" + java.net.URLEncoder.encode(server, "UTF-8")
-                val playerDoc = app.get(playerUrl, headers = browserHeaders + mapOf("X-Requested-With" to "XMLHttpRequest")).document
-                val iframe = playerDoc.selectFirst("div.video-content iframe[src], iframe[src]")?.attr("src")
-                if (!iframe.isNullOrBlank()) {
-                    val resolved = if (iframe.startsWith("//")) "https:$iframe" else iframe
-                    loadExtractor(resolved, data, subtitleCallback) { link ->
-                        callback(link)
-                        found = true
-                    }
+                    "&" + java.net.URLEncoder.encode(serverParam, "UTF-8") + "=" + java.net.URLEncoder.encode(server, "UTF-8") +
+                    "&page=" + java.net.URLEncoder.encode(pageNumber, "UTF-8")
+                val playerHeaders = headers + mapOf("X-CSRF-TOKEN" to csrf)
+                val playerResponses = mutableListOf<String>()
+                if (authorization.isNotBlank()) {
+                    playerResponses.add(app.post(playerUrl, data = mapOf("authorization" to authorization), referer = data, headers = playerHeaders).text)
                 }
-                playerDoc.select("video#player source[src], video source[src], source[src]").forEach { source ->
-                    val src = source.attr("src").trim()
-                    if (src.startsWith("http")) {
-                        callback(newExtractorLink(
-                            source = name,
-                            name = "$label ${source.attr("size")}p".trim(),
-                            url = src,
-                            type = if (src.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-                        ) { referer = "$mainUrl/" })
-                        found = true
+                playerResponses.add(app.get(playerUrl, headers = playerHeaders).text)
+                for (response in playerResponses) {
+                    val playerDoc = org.jsoup.Jsoup.parse(response, playerUrl)
+                    val iframe = playerDoc.selectFirst("div.video-content iframe[src], iframe[src], iframe[data-src]")?.let {
+                        it.attr("src").ifBlank { it.attr("data-src") }
+                    }
+                    if (!iframe.isNullOrBlank()) {
+                        val resolved = if (iframe.startsWith("//")) "https:$iframe" else absolute(iframe) ?: iframe
+                        loadExtractor(resolved, data, subtitleCallback) { link ->
+                            callback(link)
+                            found = true
+                        }
+                    }
+                    playerDoc.select("video#player source[src], video source[src], source[src]").forEach { source ->
+                        val src = source.attr("src").trim()
+                        if (src.startsWith("http")) {
+                            val quality = source.attr("size").toIntOrNull() ?: Qualities.Unknown.value
+                            callback(newExtractorLink(
+                                source = name,
+                                name = label + " " + source.attr("size") + "p",
+                                url = src,
+                                type = if (src.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+                            ) { referer = "$origin/"; this.quality = quality })
+                            found = true
+                        }
                     }
                 }
             } catch (_: Exception) { }
         }
         return found
     }
+
 }
