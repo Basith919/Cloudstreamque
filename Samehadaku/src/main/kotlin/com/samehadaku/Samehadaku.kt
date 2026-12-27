@@ -177,6 +177,19 @@ class SamehadakuProvider : MainAPI() {
             if (resolved != data && !resolved.startsWith(mainUrl)) candidates.add(resolved)
         }
 
+        // Some player tabs are labelled links rather than iframe elements.
+        doc.select("a[href]").forEach { anchor ->
+            val label = anchor.text().trim()
+            val href = anchor.attr("href").trim()
+            val isPlayer = Regex("""(?i)(blogspot|vip\s*streaming|stream|server|player|ok\.ru|dailymotion|rumble)""").containsMatchIn(label)
+            if (isPlayer) {
+                val resolved = if (href.startsWith("//")) "https:$href" else href
+                if ((resolved.startsWith("http://") || resolved.startsWith("https://")) && !resolved.startsWith(mainUrl)) {
+                    candidates.add(resolved)
+                }
+            }
+        }
+
         var found = false
         for (url in candidates) {
             try {
