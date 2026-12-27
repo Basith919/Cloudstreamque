@@ -17,7 +17,7 @@ class AniSailPlugin : BasePlugin() {
 
 class AniSailProvider : MainAPI() {
     override var name = "AnimeSail"
-    override var mainUrl = "https://anisail.com"
+    override var mainUrl = "https://v1.animsail.xyz"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
@@ -49,6 +49,9 @@ class AniSailProvider : MainAPI() {
             .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("data-cfsrc") }
+            .ifBlank { img.attr("data-bg") }
+            .ifBlank { img.attr("data-background") }
+            .ifBlank { img.attr("data-poster") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
