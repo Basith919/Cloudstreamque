@@ -111,7 +111,7 @@
             "Basith919"
         ],
         "description": "Provider KuramaAnime: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 36897,
+        "fileSize": 34983,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -119,7 +119,7 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-1668ffe22972d3d261de38795e215de074a6fec816936790951c84176a11cace"
+        "fileHash": "sha256-5bc5448f236c1dccfebf095dd9deec3cd14bc3409a7cd73e20a031b51019bfb6"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Oploverz.cs3",
