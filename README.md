@@ -1,27 +1,23 @@
 # Multi-source Anime CloudStream Provider
 
-Plugin Kotlin dengan empat provider katalog: KuramaAnime, AnimeInWeb, Samehadaku, dan Anichin (modul terpisah).
+Kumpulan provider katalog anime CloudStream: KuramaAnime, AnimeInWeb, Samehadaku, dan Anichin. Samehadaku dan Anichin tersedia sebagai modul terpisah.
 
-> Batas implementasi: proyek ini tidak mengekstrak atau mengagregasi stream dari host pihak ketiga. `loadLinks()` sengaja mengembalikan `false`. Integrasi pemutaran, multi-server, dan subtitle memerlukan API atau sumber media yang secara eksplisit dimiliki atau diizinkan untuk didistribusikan.
+> Batas implementasi: proyek ini tidak mengekstrak atau mengagregasi stream dari host pihak ketiga. `loadLinks()` sengaja mengembalikan `false`. Integrasi pemutaran memerlukan API atau sumber media yang secara eksplisit dimiliki atau diizinkan untuk didistribusikan.
 
 ## Provider
 
 - **KuramaAnime** — `https://v10.kuramanime.blog`
 - **AnimeInWeb** — `https://animeinweb.com`
-- **Samehadaku** — `https://samehadaku.casa`
+- **Samehadaku** — `https://samehadaku.casa` (modul mandiri di folder `Samehadaku/`)
 - **Anichin** — `https://anichin.moe` (modul mandiri di folder `Anichin/`)
-
-AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; situs terindeks sebagai halaman pemeliharaan. Provider ditambahkan sebagai integrasi katalog awal dengan selector HTML generik. Search, kategori, dan detail perlu diuji kembali ketika situs menyajikan halaman normal. Tidak ada API proxy privat atau secret tidak terdokumentasi yang digunakan.
 
 ## Fitur dan status
 
 - Provider CloudStream 3 berbahasa Indonesia.
-- Katalog beranda dan kategori (selector awal; perlu validasi DOM).
-- Search dengan deteksi form HTML (bergantung pada struktur situs).
-- Pagination generik melalui parameter `page`.
-- Metadata halaman detail dan daftar episode pada Samehadaku.
-- Belum tersedia: pemutaran video, multi-server, dan subtitle.
-- Semua kategori situs belum dijamin terpetakan; rute kategori harus diverifikasi terhadap situs aktual.
+- Katalog publik, pencarian, poster, metadata detail, dan daftar episode jika tersedia pada struktur HTML situs.
+- Selector HTML bersifat adaptif awal dan perlu diuji terhadap perubahan situs.
+- Belum tersedia: pemutaran video, ekstraksi multi-server, dan subtitle.
+- Tidak menggunakan API privat, token proteksi, atau bypass DRM.
 
 ## Struktur
 
@@ -29,11 +25,10 @@ AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; si
 .
 ├── .github/workflows/build.yml
 ├── KuramaAnime/
-│   ├── build.gradle.kts
-│   └── src/main/kotlin/com/kuramaanime/\n│       ├── KuramaAnime.kt\n│       └── AnimeInWeb.kt
+├── Anichin/
+├── Samehadaku/
 ├── build.gradle.kts
-├── settings.gradle.kts
-└── gradle.properties
+└── settings.gradle.kts
 ```
 
 ## Build lokal
@@ -43,16 +38,17 @@ Prasyarat: JDK 17, Android SDK, dan Gradle yang kompatibel dengan CloudStream Gr
 ```bash
 gradle :KuramaAnime:make
 gradle :Anichin:make
+gradle :Samehadaku:make
 ```
 
 File plugin `.cs3` dihasilkan oleh task plugin CloudStream jika konfigurasi dan dependency berhasil diselesaikan. Periksa tab **Actions** untuk hasil CI.
 
 ## GitHub Actions
 
-Workflow **Build CloudStream plugin** berjalan pada push ke `main` dan dapat dijalankan manual. Workflow mengunggah artifact build bila file `.cs3` berhasil dibuat.
+Workflow build berjalan pada push ke `main` dan dapat dijalankan manual. Workflow mengunggah artifact build bila file `.cs3` berhasil dibuat.
 
 ## Catatan pemeliharaan
 
-Situs dapat mengubah HTML, endpoint, dan pagination sewaktu-waktu. Selector pada provider merupakan fallback awal dan wajib diuji. Jangan menambahkan bypass DRM, login berbayar, paywall, anti-bot, atau token proteksi. Gunakan hanya metadata dan media yang boleh diakses serta didistribusikan.
+Situs dapat mengubah HTML, endpoint, dan pagination sewaktu-waktu. Selector pada provider wajib diuji. Gunakan hanya metadata dan media yang boleh diakses serta didistribusikan.
 
 Sumber proyek: https://github.com/recloudstream/cloudstream
