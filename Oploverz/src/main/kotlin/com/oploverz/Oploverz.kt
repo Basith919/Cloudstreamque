@@ -46,9 +46,14 @@ class OploverzProvider : MainAPI() {
 
     private fun imageOf(element: Element): String? {
         val img = if (element.tagName() == "img") element else element.selectFirst("img") ?: return null
-        val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
+        val raw = img.attr("data-src")
+            .ifBlank { img.attr("data-lazy-src") }
             .ifBlank { img.attr("data-original") }
+            .ifBlank { img.attr("data-original-src") }
+            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-cfsrc") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
     }
