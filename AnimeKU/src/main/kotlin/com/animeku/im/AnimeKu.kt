@@ -170,7 +170,7 @@ class AnimeKuProvider : MainAPI() {
             }
             val parent = url.substringBeforeLast("/")
             return newAnimeLoadResponse(title, parent, TvType.Anime) {
-                posterUrl = posterUrl
+                this.posterUrl = posterUrl
                 plot = description
                 this.tags = tags
                 addEpisodes(DubStatus.Subbed, listOf(ep))
@@ -180,14 +180,14 @@ class AnimeKuProvider : MainAPI() {
         if (movie) {
             val playData = episodes.firstOrNull()?.data ?: url
             return newMovieLoadResponse(title, url, TvType.Movie, playData) {
-                posterUrl = posterUrl
+                this.posterUrl = posterUrl
                 plot = description
                 this.tags = tags
             }
         }
 
         return newAnimeLoadResponse(title, url, TvType.Anime) {
-            posterUrl = posterUrl
+            this.posterUrl = posterUrl
             plot = description
             this.tags = tags
             if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
