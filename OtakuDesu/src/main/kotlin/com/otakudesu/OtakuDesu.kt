@@ -158,41 +158,84 @@ class OtakuDesuProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val doc = getDoc(data)
-        val candidates = linkedSetOf<String>()
-        doc.select(
-            ".responsive-embed iframe[src], .player-embed iframe[src], .player-embed iframe[data-src], " +
-                "#player iframe, .player-embed a[href], .mirror a[href], .mash a[href], " +
-                "iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], " +
-                "[data-src], [data-url], [data-embed], .download ul li a[href], .download a[href], " +
-                "a[href*='blogger'], a[href*='desustream'], a[href*='stream'], a[href*='player']"
-        ).forEach { element ->
-            val raw = element.attr("src").ifBlank { element.attr("data-src") }
-                .ifBlank { element.attr("data-lazy-src") }.ifBlank { element.attr("data-url") }
-                .ifBlank { element.attr("data-embed") }.ifBlank { element.attr("href") }
-            val link = absolute(raw) ?: return@forEach
-            if (link != data && link != mainUrl) candidates.add(link)
+        val candidates = linkedSetOf<Pair<String, String>>()
+        val actionScript = doc.selectFirst("script:containsData({action:)")?.data().orEmpty()
+        val nonceAction = Regex("""action\\s*:\\s*["']([^"']+)["']""").find(actionScript)
+            ?.groupValues?.getOrNull(1)
+        val action = Regex("""["']action["']\\s*:\\s*["']([^"']+)["']""").find(actionScript)
+            ?.groupValues?.getOrNull(1)
+
+        // OtakuDesu hides server data in Base64 data-content and requires a nonce.
+        if (!nonceAction.isNullOrBlank() && !action.isNullOrBlank()) {
+            try {
+                val nonceResponse = app.post(
+                    "$mainUrl/wp-admin/admin-ajax.php",
+                    data = mapOf("action" to nonceAction),
+                    referer = data,
+                    headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                ).text
+                val nonce = nonceResponse.substringAfter(":\\"").substringBefore('"')
+                if (nonce.isNotBlank()) {
+                    val serverElements = doc.select("[data-content]")
+                    for (element in serverElements) {
+                        try {
+                            val encoded = element.attr("data-content")
+                            val decoded = String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT))
+                                .trim().removeSurrounding("[", "]")
+                            val fields = decoded.split(",").map { it.substringAfter(":").trim().trim('"', '\\'', ' ') }
+                            if (fields.size < 3) continue
+                            val ajax = app.post(
+                                "$mainUrl/wp-admin/admin-ajax.php",
+                                data = mapOf(
+                                    "id" to fields[0],
+                                    "i" to fields[1],
+                                    "q" to fields[2],
+                                    "nonce" to nonce,
+                                    "action" to action
+                                ),
+                                referer = data,
+                                headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                            ).text
+                            val encodedHtml = ajax.substringAfter(":\\"").substringBefore('"')
+                            val html = String(android.util.Base64.decode(encodedHtml, android.util.Base64.DEFAULT))
+                            val iframe = org.jsoup.Jsoup.parse(html).selectFirst("iframe[src]")?.attr("src")
+                            if (!iframe.isNullOrBlank()) {
+                                val label = element.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
+                                candidates.add(label to iframe)
+                            }
+                        } catch (_: Exception) { }
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+
+        // Also inspect visible iframes, source tags, and direct links as a fallback.
+        doc.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], [data-url], [data-embed], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }
+                .ifBlank { el.attr("data-url") }.ifBlank { el.attr("data-embed") }
+                .ifBlank { el.attr("href") }.trim()
+            if (raw.startsWith("http")) candidates.add("Player" to raw)
+            else if (raw.startsWith("//")) candidates.add("Player" to "https:$raw")
         }
 
         var found = false
-        for (link in candidates) {
+        for ((label, link) in candidates) {
             try {
-                if (link.contains(".m3u8", true) || link.contains(".mp4", true)) {
+                if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".webm", true)) {
                     callback(newExtractorLink(
                         source = name,
-                        name = name,
+                        name = label,
                         url = link,
                         type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
                     ) { referer = data })
                     found = true
                 } else {
                     loadExtractor(link, data, subtitleCallback) { extracted ->
-                    callback(extracted)
-                    found = true
+                        callback(extracted)
+                        found = true
+                    }
                 }
-                }
-            } catch (_: Exception) {
-                // Try remaining public player and download mirrors.
-            }
+            } catch (_: Exception) { }
         }
         return found
     }
