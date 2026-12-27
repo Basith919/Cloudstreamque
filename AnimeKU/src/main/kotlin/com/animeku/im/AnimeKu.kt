@@ -124,7 +124,7 @@ class AnimeKuProvider : MainAPI() {
     }
 
     private fun number(value: String): Int? =
-        Regex("""(?i)(?:episode|ep|eps?)[\\s._-]*(\\d{1,4})|(?:^|\\D)(\\d{1,4})(?:\\D|$)""")
+        Regex("""(?i)(?:episode|ep|eps?)[\s._-]*(\d{1,4})|(?:^|\D)(\d{1,4})(?:\D|$)""")
             .find(value)?.let { (it.groupValues[1].ifBlank { it.groupValues[2] }).toIntOrNull() }
 
     private fun poster(doc: Document): String? {
@@ -136,7 +136,7 @@ class AnimeKuProvider : MainAPI() {
         val links = doc.select("a[href]").filter { a ->
             val h = a.attr("href").lowercase()
             h.contains("/episode/") || h.contains("/episodes/") || h.contains("/watch/") ||
-                Regex("""(?:episode|ep)[-_/]?\\d+""").containsMatchIn(h)
+                Regex("""(?:episode|ep)[-_/]?\d+""").containsMatchIn(h)
         }
         return links.mapNotNull { a ->
             val href = absolute(a.attr("href")) ?: return@mapNotNull null
@@ -153,7 +153,7 @@ class AnimeKuProvider : MainAPI() {
         val rawTitle = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()
             ?: return null
-        val title = rawTitle.replace(Regex("""\\s*[-|]\\s*AnimeKU.*$""", RegexOption.IGNORE_CASE), "").trim()
+        val title = rawTitle.replace(Regex("""\s*[-|]\s*AnimeKU.*$""", RegexOption.IGNORE_CASE), "").trim()
         val description = doc.selectFirst("meta[name=description], meta[property=og:description]")?.attr("content")
             ?: doc.selectFirst("[class*=synopsis], [class*=description], .entry-content")?.text()
         val tags = doc.select("a[href*=genre], a[href*=genres], a[href*=tag]")
