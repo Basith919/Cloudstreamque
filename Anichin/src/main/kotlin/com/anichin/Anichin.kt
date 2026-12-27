@@ -48,17 +48,17 @@ class AnichinProvider : MainAPI() {
         val raw = image.attr("data-src")
             .ifBlank { image.attr("data-lazy-src") }
             .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { image.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { image.attr("src") }
         return absolute(raw)
     }
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            ".listupd .bsx a, .listupd .bs a, .list-mode a, " +
-                ".bsx a, .bs a, article a, .anime-card a"
-        ).ifEmpty {
-            doc.select("a[href] img").mapNotNull { it.parent() }
-        }
+            "a[href]:has(img), .listupd .bsx a, .listupd .bs a, " +
+                ".list-mode a, .bsx a, .bs a, article a, .anime-card a"
+        )
 
         val seen = mutableSetOf<String>()
         return candidates.filter { item ->
