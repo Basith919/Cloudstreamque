@@ -168,7 +168,7 @@ class AnichinProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
-        doc.select("iframe[src], iframe[data-src], video source[src], a[href]").forEach { element ->
+        doc.select("iframe[src], iframe[data-src], video source[src]").forEach { element ->
             val raw = element.attr("src")
                 .ifBlank { element.attr("data-src") }
                 .ifBlank { element.attr("href") }
@@ -186,7 +186,8 @@ class AnichinProvider : MainAPI() {
         var found = false
         for (url in candidates) {
             try {
-                if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                loadExtractor(url, data, subtitleCallback, callback)
+                found = true
             } catch (_: Exception) {
                 // Continue with other publicly embedded players if one host is unavailable.
             }
