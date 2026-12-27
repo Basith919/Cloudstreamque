@@ -183,6 +183,42 @@ class AlqAnimeProvider : MainAPI() {
         }
         for (link in links) {
             try {
+                // AceFile pages do not expose a media URL directly. Resolve their
+                // resource ID through the public resource_check endpoint, which
+                // returns the backing Google Drive file ID.
+                if (link.contains("acefile.co/", true)) {
+                    val aceId = Regex("""acefile\\.co/(?:f|player)/(\\d+)""", RegexOption.IGNORE_CASE)
+                        .find(link)?.groupValues?.getOrNull(1)
+                    if (aceId != null) {
+                        val apiUrl = "https://acefile.co/service/resource_check/$aceId/"
+                        val response = app.get(
+                            apiUrl,
+                            headers = mapOf(
+                                "Referer" to link,
+                                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
+                                "X-Requested-With" to "XMLHttpRequest"
+                            )
+                        )
+                        val payload = response.text
+                        val driveId = try {
+                            response.parsedSafe<org.json.JSONObject>()?.optString("data")
+                        } catch (_: Exception) {
+                            Regex(""""data"\\s*:\\s*"([^"]+)"""").find(payload)?.groupValues?.getOrNull(1)
+                        }.orEmpty()
+                        val driveUrl = when {
+                            driveId.startsWith("http://") || driveId.startsWith("https://") -> driveId
+                            driveId.isNotBlank() -> "https://drive.google.com/file/d/$driveId/view"
+                            else -> ""
+                        }
+                        if (driveUrl.isNotBlank()) {
+                            loadExtractor(driveUrl, link, subtitleCallback) { extracted ->
+                                callback(extracted)
+                                found = true
+                            }
+                        }
+                    }
+                    continue
+                }
                 if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".mkv", true) || link.contains(".webm", true)) {
                     callback(newExtractorLink(
                         source = name,
