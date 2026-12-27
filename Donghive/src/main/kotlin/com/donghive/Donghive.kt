@@ -40,18 +40,24 @@ class DonghiveProvider : MainAPI() {
         app.get(url, headers = mapOf("User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36")).document
 
     private fun poster(element: Element): String? {
-        val img = element.selectFirst("img") ?: return null
-        val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
-            .ifBlank { img.attr("data-original") }
-            .ifBlank { img.attr("data-original-src") }
-            .ifBlank { img.attr("data-lazy") }
-            .ifBlank { img.attr("data-echo") }
-            .ifBlank { img.attr("data-ks-lazyload") }
-            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { img.attr("data-cfsrc") }
-            .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
-            .ifBlank { img.attr("src") }
+        val img = element.selectFirst("img")
+        val raw = img?.attr("data-src").orEmpty().ifBlank { img?.attr("data-lazy-src").orEmpty() }
+            .ifBlank { img?.attr("data-original").orEmpty() }
+            .ifBlank { img?.attr("data-original-src").orEmpty() }
+            .ifBlank { img?.attr("data-lazy").orEmpty() }
+            .ifBlank { img?.attr("data-echo").orEmpty() }
+            .ifBlank { img?.attr("data-ks-lazyload").orEmpty() }
+            .ifBlank { img?.attr("data-srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { img?.attr("data-lazy-srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { img?.attr("data-cfsrc").orEmpty() }
+            .ifBlank { img?.attr("data-bg").orEmpty() }
+            .ifBlank { img?.attr("data-background").orEmpty() }
+            .ifBlank { img?.attr("data-poster").orEmpty() }
+            .ifBlank { img?.attr("srcset")?.substringBefore(",")?.substringBefore(" ").orEmpty() }
+            .ifBlank { img?.attr("src").orEmpty() }
+            .ifBlank { element.attr("data-bg") }
+            .ifBlank { element.attr("data-background") }
+            .ifBlank { Regex("""url\(['"]?(.*?)['"]?\)""").find(element.attr("style"))?.groupValues?.getOrNull(1).orEmpty() }
         return absolute(raw)
     }
 
@@ -62,7 +68,7 @@ class DonghiveProvider : MainAPI() {
 
     private fun cards(doc: Document): List<Element> {
         val seen = mutableSetOf<String>()
-        return doc.select("article a[href]:has(img), .bsx a[href], .listupd a[href]:has(img), .latest-release a[href], .post a[href]:has(img), a[href]:has(img)")
+        return doc.select("article a[href], .bsx a[href], .listupd a[href], .latest-release a[href], .post a[href], a[href]:has(img), a[href*='/anime/']")
             .filter { a ->
                 val href = absolute(a.attr("href")) ?: return@filter false
                 val title = cardTitle(a)
