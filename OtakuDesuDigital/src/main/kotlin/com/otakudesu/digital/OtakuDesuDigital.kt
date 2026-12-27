@@ -170,7 +170,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
         return absolute(raw) ?: doc.selectFirst("img[alt]")?.let { imageOf(it) }
     }
 
-    private fun episodeUrl(element: Element): String? {
+    private fun episodeUrl(element: Element, pageUrl: String): String? {
         val raw = sequenceOf(
             element.attr("href"),
             element.attr("data-url"),
@@ -214,7 +214,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
             ).firstOrNull { it.isNotBlank() }?.trim().orEmpty()
             val number = episodeNumber(label) ?: episodeNumber(element.attr("href"))
                 ?: episodeNumber(element.attr("data-episode-id"))
-            val target = episodeUrl(element)
+            val target = episodeUrl(element, pageUrl)
             if (number != null && number > 0 && target != null && target.startsWith(mainUrl)) {
                 val name = if (label.isBlank()) "Episode $number" else label
                 found[target] = newEpisode(target) {
@@ -231,7 +231,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
                 val label = element.text().trim()
                 val number = episodeNumber(label) ?: return@forEach
                 if (number !in 1..2000 || label.length > 32) return@forEach
-                val target = episodeUrl(element) ?: "$pageUrl?episode=$number"
+                val target = episodeUrl(element, pageUrl) ?: "$pageUrl?episode=$number"
                 if (target.isNotBlank()) {
                     found[target] = newEpisode(target) {
                         name = "Episode $number"
