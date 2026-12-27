@@ -42,6 +42,12 @@ class OtakuDesuProvider : MainAPI() {
         val img = element.selectFirst("img") ?: return null
         val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
             .ifBlank { img.attr("data-original") }
+            .ifBlank { img.attr("data-original-src") }
+            .ifBlank { img.attr("data-lazy") }
+            .ifBlank { img.attr("data-echo") }
+            .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+            .ifBlank { img.attr("data-cfsrc") }
             .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
             .ifBlank { img.attr("src") }
         return absolute(raw)
@@ -154,10 +160,15 @@ class OtakuDesuProvider : MainAPI() {
         val doc = getDoc(data)
         val candidates = linkedSetOf<String>()
         doc.select(
-            ".responsive-embed iframe[src], .player-embed iframe[src], iframe[src], iframe[data-src], " +
-                "video source[src], video[src], .download ul li a[href], .download a[href]"
+            ".responsive-embed iframe[src], .player-embed iframe[src], .player-embed iframe[data-src], " +
+                "#player iframe, .player-embed a[href], .mirror a[href], .mash a[href], " +
+                "iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], " +
+                "[data-src], [data-url], [data-embed], .download ul li a[href], .download a[href], " +
+                "a[href*='blogger'], a[href*='desustream'], a[href*='stream'], a[href*='player']"
         ).forEach { element ->
-            val raw = element.attr("src").ifBlank { element.attr("data-src") }.ifBlank { element.attr("href") }
+            val raw = element.attr("src").ifBlank { element.attr("data-src") }
+                .ifBlank { element.attr("data-lazy-src") }.ifBlank { element.attr("data-url") }
+                .ifBlank { element.attr("data-embed") }.ifBlank { element.attr("href") }
             val link = absolute(raw) ?: return@forEach
             if (link != data && link != mainUrl) candidates.add(link)
         }
