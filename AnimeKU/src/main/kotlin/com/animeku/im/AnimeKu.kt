@@ -25,11 +25,11 @@ class AnimeKuProvider : MainAPI() {
 
     override val mainPage = listOf(
         mainPageOf("" to "Beranda"),
-        mainPageOf("/anime/" to "Semua Anime"),
-        mainPageOf("/latest/" to "Episode Terbaru"),
-        mainPageOf("/ongoing/" to "Sedang Tayang"),
-        mainPageOf("/type-anime/movie/" to "Movie"),
-        mainPageOf("/type-anime/tv/" to "Anime TV")
+        mainPageOf("/anime-list" to "Daftar Anime"),
+        mainPageOf("/movie" to "Movie"),
+        mainPageOf("/jadwal" to "Jadwal"),
+        mainPageOf("/genre" to "Genre"),
+        mainPageOf("/donghua-list" to "Donghua")
     ).flatten()
 
     private val headers = mapOf(
@@ -74,7 +74,7 @@ class AnimeKuProvider : MainAPI() {
 
     private fun isMovie(text: String) = text.contains("movie", true) || text.contains("film", true)
 
-    private fun parseCatalog(doc: Document): List<SearchResponse> {
+    private fun parseCatalog(doc: Document, forceMovie: Boolean = false): List<SearchResponse> {
         val seen = linkedSetOf<String>()
         val anchors = doc.select("a[href]").filter { a ->
             val href = a.attr("href").lowercase()
@@ -88,7 +88,7 @@ class AnimeKuProvider : MainAPI() {
             if (name.isBlank() || !seen.add(href)) return@mapNotNull null
             val poster = image(box)
             val metadata = box.text() + " " + a.attr("title")
-            if (isMovie(metadata)) {
+            if (forceMovie || isMovie(metadata)) {
                 newMovieSearchResponse(name, href, TvType.Movie) { posterUrl = poster }
             } else {
                 newAnimeSearchResponse(name, href, TvType.Anime) { posterUrl = poster }
@@ -103,7 +103,7 @@ class AnimeKuProvider : MainAPI() {
             "$mainUrl$route${separator}page=$page"
         }
         val doc = page(url)
-        val results = parseCatalog(doc)
+        val results = parseCatalog(doc, forceMovie = route.trimEnd('/') == "/movie")
         val hasNext = doc.selectFirst("a[rel=next], .pagination a.next, a.next, a[aria-label*=Next]") != null ||
             doc.select("a[href*=page]").any { it.attr("href").contains("page=${page + 1}") }
         return newHomePageResponse(request.name, results, hasNext = hasNext)
