@@ -12,8 +12,6 @@ import java.net.URLEncoder
 class KuramaAnimePlugin : BasePlugin() {
     override fun load() {
         registerMainAPI(KuramaAnimeProvider())
-        registerMainAPI(AnimeInWebProvider())
-        registerMainAPI(SamehadakuProvider())
     }
 }
 
@@ -42,7 +40,7 @@ class KuramaAnimeProvider : MainAPI() {
         mainPageOf("/properties/genre" to "Daftar Genre")
     ).flatten()
 
-    private fun getDoc(url: String): Document = app.get(url).document
+    private suspend fun getDoc(url: String): Document = app.get(url).document
 
     private fun absolute(value: String?): String? {
         if (value.isNullOrBlank()) return null
