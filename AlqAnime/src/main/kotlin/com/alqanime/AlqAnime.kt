@@ -183,7 +183,7 @@ class AlqAnimeProvider : MainAPI() {
         }
         for (link in links) {
             try {
-                if (link.contains(".m3u8", true) || link.contains(".mp4", true)) {
+                if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".mkv", true) || link.contains(".webm", true)) {
                     callback(newExtractorLink(
                         source = name,
                         name = name,
