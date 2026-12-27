@@ -167,10 +167,10 @@ class KuramaAnimeProvider : MainAPI() {
                 }
             } else emptyList()
         } else {
-            episodeDoc.select("a[href]").filterNot { it.attr("href").contains("batch", true) }.mapNotNull { anchor ->
-                val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
+            episodeDoc.select("a[href], option[value]").filterNot { it.attr("href").contains("batch", true) }.mapNotNull { anchor ->
+                val episodeUrl = absolute(anchor.attr("href").ifBlank { anchor.attr("value") }) ?: return@mapNotNull null
                 if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
-                val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
+                val episodeTitle = anchor.text().trim().ifBlank { anchor.attr("title").trim() }.ifBlank { anchor.attr("value").trim() }
                 val number = Regex("""(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)""")
                     .find(episodeTitle + " " + anchor.attr("href"))?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
                     ?: return@mapNotNull null
@@ -180,7 +180,7 @@ class KuramaAnimeProvider : MainAPI() {
                 }
             }
         }.ifEmpty {
-            doc.select("a[href*='episode'], a[href*='eps-'], a[href*='nonton'], .episode__navigations a, .popover-body a, #animeList a")
+            doc.select("a[href*='episode'], a[href*='eps-'], a[href*='nonton'], .episode__navigations a, .popover-body a, #animeList a, #episodeLists a, .episode-list a, .episodes a, select#episodeLists option, select[name*=episode] option")
                 .mapNotNull { anchor ->
                     val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
                     if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
