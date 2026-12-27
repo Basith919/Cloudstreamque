@@ -78,8 +78,11 @@ class AnichinProvider : MainAPI() {
 
         val seen = mutableSetOf<String>()
         return candidates.filter { item ->
-            val href = absolute(item.attr("href")) ?: return@filter false
-            val title = item.attr("title")
+            val anchor = if (item.hasAttr("href")) item else item.selectFirst(".bsx > a[href], a[href]") ?: return@filter false
+            val href = absolute(anchor.attr("href")) ?: return@filter false
+            val title = item.selectFirst(".tt h2, .tt")?.text()?.trim().orEmpty()
+                .ifBlank { anchor.attr("title") }
+                .ifBlank { item.attr("title") }
                 .ifBlank { item.selectFirst("img")?.attr("alt").orEmpty() }
                 .ifBlank { item.text() }
                 .trim()
@@ -201,7 +204,7 @@ class AnichinProvider : MainAPI() {
                 val decoded = String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)).trim()
                 val fragment = org.jsoup.Jsoup.parseBodyFragment(decoded, data)
                 val iframe = fragment.selectFirst("iframe[src]")?.attr("src")
-                val url = iframe ?: Regex("""https?://[^\\s"'<>]+""").find(decoded)?.value
+                val url = iframe ?: Regex("""https?://[^\s"'<>]+""").find(decoded)?.value
                 if (!url.isNullOrBlank()) candidates.add(if (url.startsWith("//")) "https:$url" else url)
             } catch (_: Exception) { }
         }
