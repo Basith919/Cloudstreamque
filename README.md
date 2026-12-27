@@ -1,6 +1,6 @@
 # Multi-source Anime CloudStream Provider
 
-Plugin Kotlin dengan tiga provider katalog: KuramaAnime, AnimeInWeb, dan Samehadaku.
+Plugin Kotlin dengan empat provider katalog: KuramaAnime, AnimeInWeb, Samehadaku, dan Anichin (modul terpisah).
 
 > Batas implementasi: proyek ini tidak mengekstrak atau mengagregasi stream dari host pihak ketiga. `loadLinks()` sengaja mengembalikan `false`. Integrasi pemutaran, multi-server, dan subtitle memerlukan API atau sumber media yang secara eksplisit dimiliki atau diizinkan untuk didistribusikan.
 
@@ -9,6 +9,7 @@ Plugin Kotlin dengan tiga provider katalog: KuramaAnime, AnimeInWeb, dan Samehad
 - **KuramaAnime** — `https://v10.kuramanime.blog`
 - **AnimeInWeb** — `https://animeinweb.com`
 - **Samehadaku** — `https://samehadaku.casa`
+- **Anichin** — `https://anichin.moe` (modul mandiri di folder `Anichin/`)
 
 AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; situs terindeks sebagai halaman pemeliharaan. Provider ditambahkan sebagai integrasi katalog awal dengan selector HTML generik. Search, kategori, dan detail perlu diuji kembali ketika situs menyajikan halaman normal. Tidak ada API proxy privat atau secret tidak terdokumentasi yang digunakan.
 
@@ -41,6 +42,7 @@ Prasyarat: JDK 17, Android SDK, dan Gradle yang kompatibel dengan CloudStream Gr
 
 ```bash
 gradle :KuramaAnime:make
+gradle :Anichin:make
 ```
 
 File plugin `.cs3` dihasilkan oleh task plugin CloudStream jika konfigurasi dan dependency berhasil diselesaikan. Periksa tab **Actions** untuk hasil CI.
