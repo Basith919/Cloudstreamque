@@ -24,7 +24,7 @@ kotlin {
 
 cloudstream {
     language = "id"
-    description = "Katalog publik anime Samehadaku.fit. Pemutaran media belum diaktifkan."
+    description = "Katalog publik anime Samehadaku.casa. Pemutaran media belum diaktifkan."
     authors = listOf("Basith919")
     status = 2
     tvTypes = listOf("Anime")
