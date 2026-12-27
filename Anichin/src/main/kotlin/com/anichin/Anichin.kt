@@ -1,0 +1,169 @@
+package com.anichin
+
+import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.utils.*
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import java.net.URLEncoder
+
+/**
+ * Anichin public catalogue provider.
+ * Parses public donghua catalogue and episode metadata only.
+ * Video-host extraction is intentionally not implemented.
+ */
+class AnichinPlugin : BasePlugin() {
+    override fun load() {
+        registerMainAPI(AnichinProvider())
+    }
+}
+
+class AnichinProvider : MainAPI() {
+    override var name = "Anichin"
+    override var mainUrl = "https://anichin.moe"
+    override var lang = "id"
+    override val hasMainPage = true
+    override val hasDownloadSupport = false
+    override val supportedTypes = setOf(TvType.Anime)
+
+    override val mainPage = listOf(
+        mainPageOf("/" to "Beranda / Episode Terbaru"),
+        mainPageOf("/anime/" to "Daftar Donghua"),
+        mainPageOf("/anime/?order=update" to "Update Terbaru")
+    ).flatten()
+
+    private fun absolute(value: String?): String? {
+        if (value.isNullOrBlank()) return null
+        if (value.startsWith("http://") || value.startsWith("https://")) return value
+        if (value.startsWith("//")) return "https:$value"
+        return "$mainUrl/${value.trimStart('/')}"
+    }
+
+    private fun document(url: String): Document = app.get(url).document
+
+    private fun posterOf(element: Element): String? {
+        val image = element.selectFirst("img") ?: return null
+        val raw = image.attr("data-src")
+            .ifBlank { image.attr("data-lazy-src") }
+            .ifBlank { image.attr("data-original") }
+            .ifBlank { image.attr("src") }
+        return absolute(raw)
+    }
+
+    private fun catalogueCards(doc: Document): List<Element> {
+        val candidates = doc.select(
+            ".listupd .bsx a, .listupd .bs a, .list-mode a, " +
+                ".bsx a, .bs a, article a, .anime-card a"
+        ).ifEmpty {
+            doc.select("a[href] img").mapNotNull { it.parent() }
+        }
+
+        val seen = mutableSetOf<String>()
+        return candidates.filter { item ->
+            val href = absolute(item.attr("href")) ?: return@filter false
+            val title = item.attr("title")
+                .ifBlank { item.selectFirst("img")?.attr("alt").orEmpty() }
+                .ifBlank { item.text() }
+                .trim()
+            val sameHost = href.startsWith(mainUrl)
+            val looksLikeEpisode = href.contains("episode", ignoreCase = true)
+            title.isNotBlank() && sameHost && !looksLikeEpisode && seen.add(href)
+        }
+    }
+
+    private fun toSearchResult(element: Element): SearchResponse? {
+        val href = absolute(element.attr("href")) ?: return null
+        val title = element.attr("title")
+            .ifBlank { element.selectFirst("img")?.attr("alt").orEmpty() }
+            .ifBlank { element.text() }
+            .trim()
+        if (title.isBlank()) return null
+
+        return newAnimeSearchResponse(title, href, TvType.Anime) {
+            posterUrl = posterOf(element)
+        }
+    }
+
+    override suspend fun getMainPage(
+        page: Int,
+        request: MainPageRequest
+    ): HomePageResponse? {
+        val base = absolute(request.data) ?: return null
+        val url = if (page <= 1) base else {
+            if (base.contains("?")) {
+                val separator = if (base.endsWith("?") || base.endsWith("&")) "" else "&"
+                "$base${separator}paged=$page"
+            } else {
+                "${base.trimEnd('/')}/page/$page/"
+            }
+        }
+        val doc = document(url)
+        val results = catalogueCards(doc).mapNotNull(::toSearchResult)
+        val hasNext = doc.selectFirst(
+            "a.next, a[rel=next], .pagination a.next, .nav-links a.next"
+        ) != null
+        return newHomePageResponse(request.name, results, hasNext = hasNext)
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val doc = document("$mainUrl/?s=$encoded")
+        return catalogueCards(doc).mapNotNull(::toSearchResult)
+    }
+
+    override suspend fun load(url: String): LoadResponse? {
+        val doc = document(url)
+        val title = doc.selectFirst("h1.entry-title, h1")?.text()?.trim()
+            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+            ?: return null
+
+        val poster = absolute(
+            doc.selectFirst("meta[property=og:image]")?.attr("content")
+                ?: doc.selectFirst(".thumb img, .bigcover img, .infox img")?.let(::posterOf)
+        )
+        val plot = doc.selectFirst(
+            ".entry-content p, .desc, .synp, .synopsis, meta[name=description]"
+        )?.let {
+            if (it.tagName() == "meta") it.attr("content") else it.text()
+        }
+
+        val episodeLinks = doc.select(
+            ".episodelist a, .eplister a, .episode-list a, " +
+                "a[href*='episode']"
+        ).mapNotNull { anchor ->
+            val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
+            if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
+
+            val episodeTitle = anchor.text().trim()
+                .ifBlank { anchor.attr("title").trim() }
+            if (episodeTitle.isBlank()) return@mapNotNull null
+
+            val number = Regex(
+                """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
+            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+
+            newEpisode(episodeUrl) {
+                name = episodeTitle
+                episode = number
+            }
+        }.distinctBy { it.data }
+
+        return newAnimeLoadResponse(title, url, TvType.Anime) {
+            posterUrl = poster
+            this.plot = plot
+            if (episodeLinks.isNotEmpty()) {
+                addEpisodes(DubStatus.Sub, episodeLinks)
+            }
+        }
+    }
+
+    override suspend fun loadLinks(
+        data: String,
+        isCasting: Boolean,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        // Catalogue-only: no third-party video-host extraction, DRM circumvention,
+        // private API access, or protected-token handling.
+        return false
+    }
+}
