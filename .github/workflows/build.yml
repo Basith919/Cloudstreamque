@@ -1,4 +1,4 @@
-name: Build CloudStream plugin
+name: Build CloudStream plugins
 
 on:
   push:
@@ -18,11 +18,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build plugin
+      - name: Build KuramaAnime providers
         run: gradle :KuramaAnime:make
-      - name: Upload build output
+      - name: Build Anichin provider
+        run: gradle :Anichin:make
+      - name: Upload build outputs
         uses: actions/upload-artifact@v4
         with:
-          name: KuramaAnime-cs3
+          name: Cloudstreamque-cs3
           path: '**/build/*.cs3'
           if-no-files-found: error
