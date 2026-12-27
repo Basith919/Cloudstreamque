@@ -138,7 +138,7 @@ class KuramaAnimeProvider : MainAPI() {
                 .ifBlank { anchor.attr("title").trim() }
             if (episodeTitle.isBlank()) return@mapNotNull null
             val number = Regex(
-                """(?i)(?:episode|eps?)[ ._:#-]*(\\d+(?:\\.\\d+)?)"""
+                """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
             ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
             newEpisode(episodeUrl) {
                 name = episodeTitle
