@@ -72,7 +72,7 @@ class SamehadakuProvider : MainAPI() {
 
     private fun catalogueCards(doc: Document): List<Element> {
         val candidates = doc.select(
-            "div.relat article, .relat article, a[href]:has(img), .animepost a, .animposx a, .listupd a, " +
+            "div.relat article, .relat article, a[href*='/anime/'], a[href]:has(img), .animepost a, .animposx a, .listupd a, " +
                 ".latest-release a, .postbody a, article a, .item a, .bsx a, .bs a"
         )
 
@@ -89,15 +89,16 @@ class SamehadakuProvider : MainAPI() {
     }
 
     private fun toSearchResult(element: Element): SearchResponse? {
-        val href = absolute(element.attr("href")) ?: return null
-        val title = element.attr("title")
-            .ifBlank { element.selectFirst("img")?.attr("alt").orEmpty() }
-            .ifBlank { element.text() }
+        val anchor = if (element.hasAttr("href")) element else element.selectFirst("a[href*='/anime/'], a[href]") ?: return null
+        val href = absolute(anchor.attr("href")) ?: return null
+        val title = anchor.attr("title")
+            .ifBlank { anchor.selectFirst("img")?.attr("alt").orEmpty() }
+            .ifBlank { anchor.text() }
             .trim()
         if (title.isBlank()) return null
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
-            posterUrl = imageUrl(element)
+            posterUrl = imageUrl(anchor)
         }
     }
 
