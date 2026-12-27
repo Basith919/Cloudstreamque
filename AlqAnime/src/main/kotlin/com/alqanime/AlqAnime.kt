@@ -187,7 +187,7 @@ class AlqAnimeProvider : MainAPI() {
                 // resource ID through the public resource_check endpoint, which
                 // returns the backing Google Drive file ID.
                 if (link.contains("acefile.co/", true)) {
-                    val aceId = Regex("""acefile\\.co/(?:f|player)/(\\d+)""", RegexOption.IGNORE_CASE)
+                    val aceId = Regex("""acefile\.co/(?:f|player)/(\d+)""", RegexOption.IGNORE_CASE)
                         .find(link)?.groupValues?.getOrNull(1)
                     if (aceId != null) {
                         val apiUrl = "https://acefile.co/service/resource_check/$aceId/"
@@ -201,9 +201,9 @@ class AlqAnimeProvider : MainAPI() {
                         )
                         val payload = response.text
                         val driveId = try {
-                            response.parsedSafe<org.json.JSONObject>()?.optString("data")
+                            org.json.JSONObject(payload).optString("data")
                         } catch (_: Exception) {
-                            Regex(""""data"\\s*:\\s*"([^"]+)"""").find(payload)?.groupValues?.getOrNull(1)
+                            Regex(""""data"\s*:\s*"([^"]+)"""").find(payload)?.groupValues?.getOrNull(1)
                         }.orEmpty()
                         val driveUrl = when {
                             driveId.startsWith("http://") || driveId.startsWith("https://") -> driveId
