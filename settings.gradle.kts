@@ -17,5 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Cloudstreamque"
-include(":OtakuDesuDigital")
 include(":AnimeKU")
