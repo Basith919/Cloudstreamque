@@ -1,6 +1,6 @@
 # Multi-source Anime CloudStream Provider
 
-Plugin Kotlin dengan dua provider katalog: KuramaAnime dan AnimeInWeb.
+Plugin Kotlin dengan tiga provider katalog: KuramaAnime, AnimeInWeb, dan Samehadaku.
 
 > Batas implementasi: proyek ini tidak mengekstrak atau mengagregasi stream dari host pihak ketiga. `loadLinks()` sengaja mengembalikan `false`. Integrasi pemutaran, multi-server, dan subtitle memerlukan API atau sumber media yang secara eksplisit dimiliki atau diizinkan untuk didistribusikan.
 
@@ -8,6 +8,7 @@ Plugin Kotlin dengan dua provider katalog: KuramaAnime dan AnimeInWeb.
 
 - **KuramaAnime** — `https://v10.kuramanime.blog`
 - **AnimeInWeb** — `https://animeinweb.com`
+- **Samehadaku** — `https://samehadaku.casa`
 
 AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; situs terindeks sebagai halaman pemeliharaan. Provider ditambahkan sebagai integrasi katalog awal dengan selector HTML generik. Search, kategori, dan detail perlu diuji kembali ketika situs menyajikan halaman normal. Tidak ada API proxy privat atau secret tidak terdokumentasi yang digunakan.
 
@@ -17,7 +18,7 @@ AnimeInWeb tidak dapat diverifikasi secara langsung saat integrasi dilakukan; si
 - Katalog beranda dan kategori (selector awal; perlu validasi DOM).
 - Search dengan deteksi form HTML (bergantung pada struktur situs).
 - Pagination generik melalui parameter `page`.
-- Metadata halaman detail.
+- Metadata halaman detail dan daftar episode pada Samehadaku.
 - Belum tersedia: pemutaran video, multi-server, dan subtitle.
 - Semua kategori situs belum dijamin terpetakan; rute kategori harus diverifikasi terhadap situs aktual.
 
