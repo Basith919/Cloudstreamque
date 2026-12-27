@@ -165,8 +165,32 @@ class AnichinProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        // Catalogue-only: no third-party video-host extraction, DRM circumvention,
-        // private API access, or protected-token handling.
-        return false
+        val doc = app.get(data, referer = mainUrl).document
+        val candidates = linkedSetOf<String>()
+
+        doc.select("iframe[src], iframe[data-src], video source[src], a[href]").forEach { element ->
+            val raw = element.attr("src")
+                .ifBlank { element.attr("data-src") }
+                .ifBlank { element.attr("href") }
+                .trim()
+            if (raw.isBlank()) return@forEach
+            val resolved = when {
+                raw.startsWith("//") -> "https:$raw"
+                raw.startsWith("/") -> mainUrl.trimEnd('/') + raw
+                raw.startsWith("http://") || raw.startsWith("https://") -> raw
+                else -> return@forEach
+            }
+            if (resolved != data && !resolved.startsWith(mainUrl)) candidates.add(resolved)
+        }
+
+        var found = false
+        for (url in candidates) {
+            try {
+                if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+            } catch (_: Exception) {
+                // Continue with other publicly embedded players if one host is unavailable.
+            }
+        }
+        return found;
     }
 }
