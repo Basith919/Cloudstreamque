@@ -124,59 +124,89 @@ class DonghiveProvider : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val doc = getDoc(url)
-        val isSeries = url.contains("/anime/")
         val heading = doc.selectFirst("h1.entry-title, h1, .entry-title")
         val pageTitle = heading?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()
             ?: return null
+        val isEpisodePage = episodeNumber(pageTitle) != null ||
+            Regex("""(?i)-episode-\d+""").containsMatchIn(url) ||
+            Regex("""(?i)/episode/""").containsMatchIn(url)
 
-        val seriesAnchor = doc.select("a[href*='/anime/']").firstOrNull {
+        val allEpisodesAnchor = doc.select("a[href]").firstOrNull { a ->
+            val label = a.text().trim()
+            label.equals("All Episodes", true) ||
+                label.equals("Semua Episode", true) ||
+                a.hasClass("all-episodes") ||
+                a.parents().any { it.hasClass("naveps") && it.hasClass("nvsc") }
+        }
+        val seriesAnchor = doc.select("a[href*='/anime/'], a[href*='/series/'], .series a[href], .infox a[href]").firstOrNull {
             absolute(it.attr("href")) != url && it.text().isNotBlank()
         }
-        val seriesTitle = if (isSeries) pageTitle else {
-            seriesAnchor?.text()?.trim()
+        val seriesUrl = if (isEpisodePage) {
+            absolute(allEpisodesAnchor?.attr("href"))
+                ?: absolute(seriesAnchor?.attr("href"))
+        } else url
+        val seriesDoc = if (!seriesUrl.isNullOrBlank() && seriesUrl != url) {
+            runCatching { getDoc(seriesUrl) }.getOrNull() ?: doc
+        } else doc
+        val seriesHeading = seriesDoc.selectFirst("h1.entry-title, h1, .entry-title")?.text()?.trim()
+        val seriesTitle = if (isEpisodePage) {
+            seriesHeading?.takeIf { episodeNumber(it) == null }
+                ?: seriesAnchor?.text()?.trim()
                 ?: pageTitle.replace(Regex("""(?i)\s*(?:episode|ep)\s*[-:#]?\s*\d+.*$"""), "").trim()
-        }.ifBlank { pageTitle }
-
-        val imageElement = doc.selectFirst(".thumb img, .poster img, .animeposter img, .bigcover img, article img, img")
+        } else pageTitle
+        val imageElement = seriesDoc.selectFirst(".thumb img, .poster img, .animeposter img, .bigcover img, article img, img")
         val imageUrl = absolute(
-            doc.selectFirst("meta[property=og:image]")?.attr("content")
+            seriesDoc.selectFirst("meta[property=og:image]")?.attr("content")
                 ?: imageElement?.let(::poster)
+                ?: doc.selectFirst("meta[property=og:image]")?.attr("content")
         )
-        val description = doc.selectFirst(".entry-content p, .synopsis, .description, .desc, meta[name=description]")
+        val description = seriesDoc.selectFirst(".entry-content p, .synopsis, .description, .desc, meta[name=description]")
+            ?: doc.selectFirst(".entry-content p, .synopsis, .description, .desc, meta[name=description]")
         val plot = if (description?.tagName() == "meta") description.attr("content") else description?.text()
 
-        val episodeElements = if (isSeries) {
-            doc.select(".eplister a[href], .episodelist a[href], .episode-list a[href], .episodes a[href], a[href*='-episode-'], a[href*='/episode/']")
-        } else emptyList()
-
-        val episodes = episodeElements.mapNotNull { a ->
+        val episodeAnchors = mutableListOf<Element>()
+        episodeAnchors.addAll(seriesDoc.select(
+            ".eplister ul li a[href], .eplister li a[href], .episodelist ul li a[href], " +
+                ".episode-list a[href], .episodes a[href], #episode_related a[href], " +
+                ".related-episodes a[href], .stylefiv .bsx a[href], a[href*='-episode-'], a[href*='/episode/']"
+        ))
+        if (seriesDoc === doc || episodeAnchors.isEmpty()) {
+            episodeAnchors.addAll(doc.select(
+                ".related-episodes a[href], .related a[href*='episode'], .stylefiv .bsx a[href], " +
+                    "a[href*='-episode-'], a[href*='/episode/']"
+            ))
+        }
+        val episodes = episodeAnchors.mapNotNull { a ->
             val href = absolute(a.attr("href")) ?: return@mapNotNull null
-            if (!href.startsWith("$mainUrl/") || href == url || href.contains("/anime/")) return@mapNotNull null
-            val label = a.text().trim().ifBlank { a.attr("title") }.ifBlank { a.attr("href").substringAfterLast("/") }
+            if (!href.startsWith("\${mainUrl}/") || href == url || href.contains("/anime/")) return@mapNotNull null
+            val item = a.closest("li") ?: a
+            val label = item.selectFirst(".epl-title, .ep-title, .title")?.text()?.trim().orEmpty()
+                .ifBlank { a.attr("title").trim() }
+                .ifBlank { a.text().trim() }
             val number = episodeNumber(label) ?: episodeNumber(href) ?: return@mapNotNull null
             newEpisode(href) {
-                name = label
+                name = label.ifBlank { "Episode $number" }
                 episode = number
             }
         }.distinctBy { it.data }.sortedBy { it.episode ?: 0 }
 
-        val genres = doc.select(".genre a, .genres a, a[rel=tag]").map { it.text().trim() }
+        val finalEpisodes = if (episodes.isNotEmpty()) episodes else if (isEpisodePage) {
+            listOf(newEpisode(url) {
+                name = "Episode \${episodeNumber(pageTitle) ?: episodeNumber(url) ?: 1}"
+                episode = episodeNumber(pageTitle) ?: episodeNumber(url) ?: 1
+            })
+        } else emptyList()
+
+        val genres = seriesDoc.select(".genre a, .genres a, a[rel=tag]").map { it.text().trim() }
             .filter { it.isNotBlank() }.distinct()
 
-        return newAnimeLoadResponse(seriesTitle, url, TvType.Anime) {
+        return newAnimeLoadResponse(seriesTitle.ifBlank { pageTitle }, seriesUrl ?: url, TvType.Anime) {
             posterUrl = imageUrl
             posterHeaders = browserHeaders
             this.plot = plot
             this.tags = genres
-            if (episodes.isNotEmpty()) {
-                addEpisodes(DubStatus.Subbed, episodes)
-            } else if (!isSeries) {
-                addEpisodes(DubStatus.Subbed, listOf(newEpisode(url) {
-                    name = pageTitle
-                    episode = episodeNumber(pageTitle) ?: episodeNumber(url)
-                }))
-            }
+            if (finalEpisodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, finalEpisodes)
         }
     }
 
@@ -186,41 +216,78 @@ class DonghiveProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val links = linkedSetOf<String>()
-        data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.forEach(links::add)
-        for (pageUrl in links.toList()) {
+        val pageUrls = linkedSetOf<String>()
+        data.split("\n").map { it.trim() }.filter { it.startsWith("http") }.forEach(pageUrls::add)
+        val candidates = linkedSetOf<Pair<String, String>>()
+        for (pageUrl in pageUrls) {
             try {
                 val doc = getDoc(pageUrl)
-                doc.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
-                    val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("href") }
-                    absolute(raw)?.let { if (it != pageUrl) links.add(it) }
+                doc.select(
+                    "#pembed iframe, #lightsVideo iframe, #embed_holder iframe, .player-embed iframe, " +
+                        ".responsive-embed iframe, .video-content iframe, iframe[src], iframe[data-src], iframe[data-lazy-src], " +
+                        "video source[src], video[src], source[src]"
+                ).forEachIndexed { index, el ->
+                    val raw = el.attr("src").ifBlank { el.attr("data-src") }
+                        .ifBlank { el.attr("data-lazy-src") }.trim()
+                    if (raw.isNotBlank()) {
+                        val resolved = absolute(raw) ?: raw
+                        val label = el.parent()?.selectFirst(".name, span, strong")?.text()?.trim()
+                            .orEmpty().ifBlank { "Server \${index + 1}" }
+                        candidates.add(label to resolved)
+                    }
                 }
-            } catch (_: Exception) {
-                // Continue with other candidate servers.
-            }
+                doc.select("select.mirror option, .mobius select option, select[name*=mirror] option, select[name*=server] option").forEachIndexed { index, option ->
+                    val encoded = option.attr("value").trim()
+                    if (encoded.isBlank()) return@forEachIndexed
+                    val decoded = runCatching {
+                        String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)).trim()
+                    }.getOrDefault(encoded)
+                    val fragment = org.jsoup.Jsoup.parseBodyFragment(decoded, pageUrl)
+                    val raw = fragment.selectFirst("iframe[src], iframe[data-src], video source[src], source[src]")?.let {
+                        it.attr("src").ifBlank { it.attr("data-src") }
+                    } ?: Regex("""https?://[^\s"'<>]+""").find(decoded)?.value
+                    if (!raw.isNullOrBlank()) {
+                        val label = option.text().trim().ifBlank { "Mirror \${index + 1}" }
+                        candidates.add(label to (absolute(raw) ?: raw))
+                    }
+                }
+                doc.select(
+                    ".soraurlx a[href], #download a[href], .download a[href], " +
+                        "a[href*='.mp4'], a[href*='.m3u8']"
+                ).forEach { a ->
+                    val href = absolute(a.attr("href")) ?: return@forEach
+                    candidates.add(a.text().trim().ifBlank { "Download" } to href)
+                }
+                doc.select("[data-embed], [data-url], [data-video], [data-iframe]").forEachIndexed { index, el ->
+                    val raw = el.attr("data-embed").ifBlank { el.attr("data-url") }
+                        .ifBlank { el.attr("data-video") }.ifBlank { el.attr("data-iframe") }.trim()
+                    if (raw.isNotBlank()) candidates.add("Server \${index + 1}" to (absolute(raw) ?: raw))
+                }
+            } catch (_: Exception) { }
         }
 
         var found = false
-        for (link in links) {
+        for ((label, link) in candidates) {
             try {
-                if (link.contains(".m3u8", true) || link.contains(".mp4", true)) {
+                if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".webm", true)) {
+                    val quality = Regex("""(?i)(\d{3,4})p""").find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                        ?: Qualities.Unknown.value
                     callback(newExtractorLink(
                         source = name,
-                        name = name,
+                        name = label,
                         url = link,
                         type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-                    ) { referer = mainUrl })
+                    ) { referer = data; this.quality = quality })
                     found = true
                 } else {
-                    loadExtractor(link, mainUrl, subtitleCallback) { extracted ->
-                    callback(extracted)
-                    found = true
+                    loadExtractor(link, data, subtitleCallback) { extracted ->
+                        callback(extracted)
+                        found = true
+                    }
                 }
-                }
-            } catch (_: Exception) {
-                // A mirror may be unavailable; try the remaining mirrors.
-            }
+            } catch (_: Exception) { }
         }
         return found
     }
+
 }
