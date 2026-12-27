@@ -58,7 +58,7 @@ class AnimeInWebProvider : MainAPI() {
             val href = absolute(a.attr("href")) ?: return@filter false
             val title = a.attr("title").ifBlank { a.selectFirst("img")?.attr("alt").orEmpty() }
                 .ifBlank { a.text() }.trim()
-            title.isNotBlank() && Regex("/anime/\d+").containsMatchIn(href) && seen.add(href)
+            title.isNotBlank() && Regex("""/anime/\d+""").containsMatchIn(href) && seen.add(href)
         }
     }
 
