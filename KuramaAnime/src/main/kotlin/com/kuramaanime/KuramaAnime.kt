@@ -77,8 +77,12 @@ class KuramaAnimeProvider : MainAPI() {
                     .ifBlank { it.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
                     .ifBlank { it.attr("data-srcset").substringBefore(",").substringBefore(" ") }
                     .ifBlank { it.attr("srcset").substringBefore(",").substringBefore(" ") }
+                    .ifBlank { it.attr("data-bg") }
+                    .ifBlank { it.attr("data-background") }
+                    .ifBlank { it.attr("data-poster") }
+                    .ifBlank { it.attr("data-lazyload") }
                     .ifBlank { it.attr("src") }
-            }
+            } ?: element.attr("data-bg").ifBlank { element.attr("data-background") }
         )
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
@@ -173,6 +177,16 @@ class KuramaAnimeProvider : MainAPI() {
     ): Boolean {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
+
+        doc.select("[data-content]").forEach { payload ->
+            val encoded = payload.attr("data-content")
+            val html = runCatching { String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)) }.getOrDefault(encoded)
+            val fragment = org.jsoup.Jsoup.parseBodyFragment(html, data)
+            fragment.select("iframe[src], iframe[data-src], video source[src], source[src], [data-src], [data-url]").forEach { player ->
+                val raw = player.attr("src").ifBlank { player.attr("data-src") }.ifBlank { player.attr("data-url") }
+                if (raw.startsWith("http")) candidates.add(raw) else if (raw.startsWith("//")) candidates.add("https:$raw")
+            }
+        }
 
         doc.select("iframe[src], iframe[data-src], iframe[data-lazy-src], video source[src], video[src], source[src], [data-src], [data-url], [data-embed], [data-link], [data-content]").forEach { element ->
             val raw = element.attr("src")
