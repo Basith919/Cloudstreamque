@@ -41,7 +41,7 @@ class AnichinProvider : MainAPI() {
         return "$mainUrl/${value.trimStart('/')}"
     }
 
-    private fun document(url: String): Document = app.get(url).document
+    private suspend fun document(url: String): Document = app.get(url).document
 
     private fun posterOf(element: Element): String? {
         val image = element.selectFirst("img") ?: return null
