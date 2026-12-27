@@ -101,7 +101,7 @@ class AnichinProvider : MainAPI() {
         if (title.isBlank()) return null
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
-            posterUrl = posterOf(element).orEmpty().ifBlank { posterOf(anchor).orEmpty() }.ifBlank { null }
+            posterUrl = posterOf(element) ?: posterOf(anchor)
             posterHeaders = browserHeaders
         }
     }
