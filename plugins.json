@@ -48,8 +48,8 @@
         "authors": [
             "Basith919"
         ],
-        "description": "Katalog publik anime Samehadaku Casa. Pemutaran media belum diaktifkan.",
-        "fileSize": 12111,
+        "description": "Katalog publik anime Samehadaku.fit. Pemutaran media belum diaktifkan.",
+        "fileSize": 12114,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -57,6 +57,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-f5465c3deee8979221d2c7c3d6e54e24d425cc3073126b3f84a365dc50aee222"
+        "fileHash": "sha256-9a53a5b85069b400aa15b0e46080b7fd00e7245b00413d25519b2968307b939c"
     }
 ]
