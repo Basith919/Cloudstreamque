@@ -17,7 +17,7 @@ class AniSailPlugin : BasePlugin() {
 
 class AniSailProvider : MainAPI() {
     override var name = "AnimeSail"
-    override var mainUrl = "https://v1.animsail.xyz"
+    override var mainUrl = "https://animesail.com"
     override var lang = "id"
     override val hasMainPage = true
     override val hasDownloadSupport = false
@@ -25,7 +25,7 @@ class AniSailProvider : MainAPI() {
 
     override val mainPage = listOf(
         mainPageOf("/" to "Episode Terbaru"),
-        mainPageOf("/anime/" to "Daftar Anime"),
+        mainPageOf("/anime" to "Daftar Anime"),
         mainPageOf("/page/2/" to "Episode Sebelumnya")
     ).flatten()
 
@@ -36,8 +36,12 @@ class AniSailProvider : MainAPI() {
         return "${mainUrl.trimEnd('/')}/${raw.trimStart('/')}"
     }
 
-    private suspend fun doc(url: String): Document =
-        app.get(url, headers = mapOf("User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36")).document
+    private val browserHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Referer" to "$mainUrl/"
+    )
+    private suspend fun doc(url: String): Document = app.get(url, headers = browserHeaders).document
 
     private fun imageOf(element: Element): String? {
         val img = element.selectFirst("img") ?: return null
@@ -63,7 +67,7 @@ class AniSailProvider : MainAPI() {
 
     private fun episodeCards(document: Document): List<Element> {
         val candidates = document.select(
-            "a[href]:has(img), .listupd a, .latest a, .episode-list a, article a, .post a"
+            "a[href]:has(img), .listupd a, .latest a, .episode-list a, article a, .post a, .detpost a, .venz a, .rseries a, a[href*='episode']"
         )
         val seen = mutableSetOf<String>()
         return candidates.filter { a ->
