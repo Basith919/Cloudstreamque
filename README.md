@@ -4,7 +4,7 @@ Repository provider CloudStream.
 
 ## Provider
 
-- **AnimeKU** — URL sumber menunggu konfirmasi pengguna.
+- **AnimeKU** — https://animeku.im/
 
 ## Fitur
 
