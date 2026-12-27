@@ -172,7 +172,7 @@
             "Basith919"
         ],
         "description": "Provider Samehadaku: katalog anime, detail, daftar episode, dan resolver embed video publik.",
-        "fileSize": 19673,
+        "fileSize": 19980,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -180,6 +180,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-3c695e1402ede55e95c14e801f1dec5059ebbd2dbfb56cfdef235c53af5135cf"
+        "fileHash": "sha256-ba1f269b65c0d37ac2905410bbf02377f7cfba1ece9987e7d0ff762ca2b03255"
     }
 ]
