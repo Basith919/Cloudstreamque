@@ -190,6 +190,22 @@ class AnichinProvider : MainAPI() {
         val doc = app.get(data, referer = mainUrl).document
         val candidates = linkedSetOf<String>()
 
+        doc.select("#embed_holder iframe[src], .player-embed iframe[src], #pembed iframe[src]").forEach { iframe ->
+            val src = iframe.attr("src").trim()
+            if (src.startsWith("http")) candidates.add(src) else if (src.startsWith("//")) candidates.add("https:$src")
+        }
+        doc.select("select.mirror option").forEach { option ->
+            val encoded = option.attr("value").trim()
+            if (encoded.isBlank()) return@forEach
+            try {
+                val decoded = String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)).trim()
+                val fragment = org.jsoup.Jsoup.parseBodyFragment(decoded, data)
+                val iframe = fragment.selectFirst("iframe[src]")?.attr("src")
+                val url = iframe ?: Regex("""https?://[^\\s"'<>]+""").find(decoded)?.value
+                if (!url.isNullOrBlank()) candidates.add(if (url.startsWith("//")) "https:$url" else url)
+            } catch (_: Exception) { }
+        }
+
         doc.select("[data-content]").forEach { payload ->
             val encoded = payload.attr("data-content")
             val html = runCatching { String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)) }.getOrDefault(encoded)
