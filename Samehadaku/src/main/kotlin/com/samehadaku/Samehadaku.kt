@@ -40,7 +40,12 @@ class SamehadakuProvider : MainAPI() {
         return "$mainUrl/${value.trimStart('/')}"
     }
 
-    private suspend fun document(url: String): Document = app.get(url).document
+    private val browserHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Referer" to "$mainUrl/"
+    )
+    private suspend fun document(url: String): Document = app.get(url, headers = browserHeaders).document
 
     private fun imageUrl(element: Element): String? {
         val image = element.selectFirst("img") ?: return null
@@ -162,7 +167,7 @@ class SamehadakuProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data, referer = mainUrl).document
+        val doc = app.get(data, headers = browserHeaders).document
         val candidates = linkedSetOf<Pair<String, String>>()
         val origin = data.substringBefore("://") + "://" + data.substringAfter("://").substringBefore("/")
 
@@ -225,7 +230,11 @@ class SamehadakuProvider : MainAPI() {
                         name = label,
                         url = link,
                         type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-                    ) { referer = data })
+                    ) {
+                        referer = data
+                        this.quality = Regex("""(?i)(\d{3,4})p""").find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                            ?: Qualities.Unknown.value
+                    })
                     found = true
                 } else {
                     loadExtractor(link, data, subtitleCallback) { extracted ->
