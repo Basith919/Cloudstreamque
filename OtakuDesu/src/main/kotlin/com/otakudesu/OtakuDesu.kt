@@ -231,7 +231,11 @@ class OtakuDesuProvider : MainAPI() {
                 .ifBlank { element.closest("[data-id]")?.attr("data-id").orEmpty() }.trim()
             if (content.isBlank()) continue
             val label = element.text().trim().ifBlank { element.attr("title") }.ifBlank { "Server " + (index + 1) }
-            extractEmbed(content)?.let { candidates.add(label to it); return@forEach }
+            val readyEmbed = extractEmbed(content)
+            if (!readyEmbed.isNullOrBlank()) {
+                candidates.add(label to readyEmbed)
+                continue
+            }
             val decoded = runCatching {
                 String(android.util.Base64.decode(content, android.util.Base64.DEFAULT)).trim()
             }.getOrDefault(content)
