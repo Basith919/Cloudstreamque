@@ -16,5 +16,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KuramaAnime"
-include(":KuramaAnime", ":Anichin", ":Samehadaku", ":AnimeInWeb", ":AniSail", ":AlqAnime", ":Donghive", ":OtakuDesu", ":Oploverz")
+rootProject.name = "Cloudstreamque"
