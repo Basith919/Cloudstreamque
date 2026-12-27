@@ -129,10 +129,27 @@ class KuramaAnimeProvider : MainAPI() {
             doc.selectFirst("meta[property=og:image]")?.attr("content")
         )
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
+        val episodes = doc.select(
+            "a[href*='episode'], a[href*='eps-'], a[href*='nonton']"
+        ).mapNotNull { anchor ->
+            val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
+            if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
+            val episodeTitle = anchor.text().trim()
+                .ifBlank { anchor.attr("title").trim() }
+            if (episodeTitle.isBlank()) return@mapNotNull null
+            val number = Regex(
+                """(?i)(?:episode|eps?)[ ._:#-]*(\\d+(?:\\.\\d+)?)"""
+            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
+            newEpisode(episodeUrl) {
+                name = episodeTitle
+                episode = number
+            }
+        }.distinctBy { it.data }
 
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             this.posterUrl = poster
             this.plot = plot
+            if (episodes.isNotEmpty()) addEpisodes(DubStatus.Subbed, episodes)
         }
     }
 
