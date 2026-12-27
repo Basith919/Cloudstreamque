@@ -71,7 +71,8 @@ class OploverzProvider : MainAPI() {
             val href = absolute(anchor.attr("href")) ?: return@filter false
             val title = cardTitle(card).ifBlank { cardTitle(anchor) }
             title.isNotBlank() && href.startsWith(mainUrl) &&
-                href.contains("/series/") && seen.add(properAnimeLink(href))
+                href.contains("/series/") && !href.contains("/episode/") &&
+                seen.add(properAnimeLink(href))
         }
     }
 
@@ -104,7 +105,7 @@ class OploverzProvider : MainAPI() {
     }
 
     private fun episodeNumber(value: String): Int? =
-        Regex("""(?i)(?:episode|ep)[ ._:#-]*(\d+)""").find(value)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        Regex("""(?i)(?:episode|ep)[ /._:#-]*(\d+)""").find(value)?.groupValues?.getOrNull(1)?.toIntOrNull()
             ?: Regex("""^\s*(\d+)\s*$""").find(value)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     override suspend fun load(url: String): LoadResponse? {
