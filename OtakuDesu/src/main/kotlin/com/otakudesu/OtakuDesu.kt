@@ -159,75 +159,126 @@ class OtakuDesuProvider : MainAPI() {
     ): Boolean {
         val doc = getDoc(data)
         val candidates = linkedSetOf<Pair<String, String>>()
-        val actionScript = doc.selectFirst("script:containsData({action:)")?.data().orEmpty()
         val actionValues = Regex("""action\s*:\s*["']([^"']+)["']""")
-            .findAll(actionScript).mapNotNull { it.groupValues.getOrNull(1) }.toList()
-        val nonceAction = actionValues.firstOrNull()
-        val action = actionValues.lastOrNull()
+            .findAll(doc.select("script").joinToString("\n") { it.data() + it.html() })
+            .map { it.groupValues[1] }.distinct().toList()
+        val actions = (actionValues + listOf(
+            "aa1208d27f29ca340c92c66d1926f13f",
+            "2a3505c93b0035d3f455df82bf976b84",
+            "player_ajax"
+        )).distinct()
 
-        // OtakuDesu hides server data in Base64 data-content and requires a nonce.
-        if (!nonceAction.isNullOrBlank() && !action.isNullOrBlank()) {
+        var nonce = doc.selectFirst("input#nonce, input[name=nonce], #nonce")?.attr("value").orEmpty()
+        if (nonce.isBlank()) {
+            nonce = Regex("""(?i)nonce["'\s:=]+([a-f0-9]{8,})""").find(doc.html())?.groupValues?.getOrNull(1).orEmpty()
+        }
+        if (nonce.isBlank() && actions.isNotEmpty()) {
             try {
-                val nonceResponse = app.post(
+                val response = app.post(
                     "$mainUrl/wp-admin/admin-ajax.php",
-                    data = mapOf("action" to nonceAction),
+                    data = mapOf("action" to actions.first()),
                     referer = data,
                     headers = mapOf("X-Requested-With" to "XMLHttpRequest")
                 ).text
-                val nonce = nonceResponse.substringAfter(":").trim().trim('"')
-                if (nonce.isNotBlank()) {
-                    val serverElements = doc.select("[data-content]")
-                    for (element in serverElements) {
-                        try {
-                            val encoded = element.attr("data-content")
-                            val decoded = String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT))
-                                .trim().removeSurrounding("[", "]")
-                            val fields = decoded.split(",").map { it.substringAfter(":").replace("\"", "").replace("'", "").replace("}", "").trim() }
-                            if (fields.size < 3) continue
-                            val ajax = app.post(
-                                "$mainUrl/wp-admin/admin-ajax.php",
-                                data = mapOf(
-                                    "id" to fields[0],
-                                    "i" to fields[1],
-                                    "q" to fields[2],
-                                    "nonce" to nonce,
-                                    "action" to action
-                                ),
-                                referer = data,
-                                headers = mapOf("X-Requested-With" to "XMLHttpRequest")
-                            ).text
-                            val encodedHtml = ajax.substringAfter(":").trim().trim('"')
-                            val html = String(android.util.Base64.decode(encodedHtml, android.util.Base64.DEFAULT))
-                            val iframe = org.jsoup.Jsoup.parse(html).selectFirst("iframe[src]")?.attr("src")
-                            if (!iframe.isNullOrBlank()) {
-                                val label = element.selectFirst("span")?.text()?.trim().orEmpty().ifBlank { "Server" }
-                                candidates.add(label to iframe)
-                            }
-                        } catch (_: Exception) { }
-                    }
-                }
+                nonce = Regex("""(?i)["']?nonce["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)""")
+                    .find(response)?.groupValues?.getOrNull(1).orEmpty()
+                if (nonce.isBlank()) nonce = response.substringAfter(":").trim().trim('"')
             } catch (_: Exception) { }
         }
 
-        // Also inspect visible iframes, source tags, and direct links as a fallback.
-        doc.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], [data-url], [data-embed], a[href*='.mp4'], a[href*='.m3u8']").forEach { el ->
-            val raw = el.attr("src").ifBlank { el.attr("data-src") }
-                .ifBlank { el.attr("data-url") }.ifBlank { el.attr("data-embed") }
-                .ifBlank { el.attr("href") }.trim()
-            if (raw.startsWith("http")) candidates.add("Player" to raw)
-            else if (raw.startsWith("//")) candidates.add("Player" to "https:$raw")
+        fun extractEmbed(rawValue: String): String? {
+            var value = rawValue.trim().removeSurrounding("\"")
+            repeat(3) {
+                if (value.isBlank()) return null
+                val fragment = org.jsoup.Jsoup.parseBodyFragment(value, data)
+                val iframe = fragment.selectFirst("iframe[src], iframe[data-src], video source[src], source[src]")
+                    ?.let { it.attr("src").ifBlank { it.attr("data-src") } }
+                if (!iframe.isNullOrBlank()) return absolute(iframe)
+                val src = Regex("""(?i)(?:src|file|url)\s*[:=]\s*["'](https?:[^"']+)["']""")
+                    .find(value)?.groupValues?.getOrNull(1)
+                if (!src.isNullOrBlank()) return src
+                val direct = Regex("""https?://[^\s"'<>]+""").find(value)?.value
+                if (!direct.isNullOrBlank() && (direct.contains(".mp4", true) || direct.contains(".m3u8", true) ||
+                        direct.contains("embed", true) || direct.contains("player", true))) return direct
+                val decoded = runCatching {
+                    if (value.matches(Regex("""[A-Za-z0-9+/=_-]{20,}"""))) {
+                        String(android.util.Base64.decode(value, android.util.Base64.DEFAULT)).trim()
+                    } else ""
+                }.getOrDefault("")
+                if (decoded.isBlank() || decoded == value) return null
+                value = decoded
+            }
+            return null
+        }
+
+        // Public embeds and direct sources first.
+        doc.select(
+            "#pembed iframe, #lightsVideo iframe, #embed_holder iframe, .player-embed iframe, " +
+                "iframe[src], iframe[data-src], video source[src], video[src], source[src]"
+        ).forEachIndexed { index, el ->
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }.trim()
+            if (raw.isNotBlank()) candidates.add(("Player " + (index + 1)) to (absolute(raw) ?: raw))
+        }
+
+        val mirrorElements = doc.select(
+            ".mirrorstream li a, ul.mirrorstream li a, #server ul li, .server ul li, " +
+                "ul.mirror li a, .mirror li a, [data-content], [data-id][data-nume], " +
+                "li[data-content] a, .call-ajax a"
+        )
+        for ((index, element) in mirrorElements.withIndex()) {
+            val content = element.attr("data-content").ifBlank { element.attr("data-id") }
+                .ifBlank { element.closest("[data-content]")?.attr("data-content").orEmpty() }
+                .ifBlank { element.closest("[data-id]")?.attr("data-id").orEmpty() }.trim()
+            if (content.isBlank()) continue
+            val label = element.text().trim().ifBlank { element.attr("title") }.ifBlank { "Server " + (index + 1) }
+            extractEmbed(content)?.let { candidates.add(label to it); return@forEach }
+            val decoded = runCatching {
+                String(android.util.Base64.decode(content, android.util.Base64.DEFAULT)).trim()
+            }.getOrDefault(content)
+            val id = Regex("""["']?id["']?\s*[:=]\s*["']?([^,"'}\s]+)""").find(decoded)?.groupValues?.getOrNull(1)
+                ?: element.attr("data-post").ifBlank { content }
+            val iValue = Regex("""["']?i["']?\s*[:=]\s*["']?([^,"'}\s]+)""").find(decoded)?.groupValues?.getOrNull(1)
+                ?: element.attr("data-nume")
+            val qValue = Regex("""["']?q["']?\s*[:=]\s*["']?([^,"'}\s]+)""").find(decoded)?.groupValues?.getOrNull(1)
+                ?: element.attr("data-type")
+
+            for (action in actions) {
+                try {
+                    val payloads = mutableListOf<Map<String, String>>()
+                    payloads.add(mapOf("action" to action, "id" to id, "content" to content, "nonce" to nonce))
+                    if (iValue.isNotBlank() && qValue.isNotBlank()) {
+                        payloads.add(mapOf("action" to action, "id" to id, "i" to iValue, "q" to qValue, "nonce" to nonce))
+                    }
+                    for (payload in payloads) {
+                        val response = app.post(
+                            "$mainUrl/wp-admin/admin-ajax.php",
+                            data = payload.filterValues { it.isNotBlank() },
+                            referer = data,
+                            headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                        ).text
+                        val embed = extractEmbed(response)
+                        if (!embed.isNullOrBlank()) {
+                            candidates.add(label to embed)
+                            break
+                        }
+                    }
+                    if (candidates.any { it.first == label }) break
+                } catch (_: Exception) { }
+            }
         }
 
         var found = false
         for ((label, link) in candidates) {
             try {
                 if (link.contains(".m3u8", true) || link.contains(".mp4", true) || link.contains(".webm", true)) {
+                    val quality = Regex("""(?i)(\d{3,4})p""").find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                        ?: Qualities.Unknown.value
                     callback(newExtractorLink(
                         source = name,
                         name = label,
                         url = link,
                         type = if (link.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-                    ) { referer = data })
+                    ) { referer = data; this.quality = quality })
                     found = true
                 } else {
                     loadExtractor(link, data, subtitleCallback) { extracted ->
@@ -239,4 +290,5 @@ class OtakuDesuProvider : MainAPI() {
         }
         return found
     }
+
 }
