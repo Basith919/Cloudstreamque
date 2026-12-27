@@ -57,7 +57,10 @@ class DonghiveProvider : MainAPI() {
             .ifBlank { img?.attr("src").orEmpty() }
             .ifBlank { element.attr("data-bg") }
             .ifBlank { element.attr("data-background") }
+            .ifBlank { element.selectFirst("[data-bg]")?.attr("data-bg").orEmpty() }
+            .ifBlank { element.selectFirst("[data-background]")?.attr("data-background").orEmpty() }
             .ifBlank { Regex("""url\(['"]?(.*?)['"]?\)""").find(element.attr("style"))?.groupValues?.getOrNull(1).orEmpty() }
+            .ifBlank { Regex("""url\(['"]?(.*?)['"]?\)""").find(element.selectFirst("[style*=background]")?.attr("style").orEmpty())?.groupValues?.getOrNull(1).orEmpty() }
         return absolute(raw)
     }
 
