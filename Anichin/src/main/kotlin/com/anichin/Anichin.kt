@@ -153,26 +153,28 @@ class AnichinProvider : MainAPI() {
         }
 
         val episodeLinks = doc.select(
-            ".episodelist a[href], .eplister a[href], .episode-list a[href], " +
-                ".eplist a[href], #episode_related a[href], .episodes a[href], " +
-                "a[href*='episode'], a[href*='donghua']"
+            ".eplister ul li a[href], .eplister li a[href], .episodelist ul li a[href], " +
+                ".episodelist li a[href], .episode-list a[href], .eplist a[href], " +
+                "#episode_related a[href], .episodes a[href], a[href*='-episode-'], a[href*='/episode/']"
         ).mapNotNull { anchor ->
             val episodeUrl = absolute(anchor.attr("href")) ?: return@mapNotNull null
-            if (!episodeUrl.startsWith(mainUrl)) return@mapNotNull null
-
-            val episodeTitle = anchor.text().trim()
+            if (!episodeUrl.startsWith(mainUrl) || episodeUrl == url) return@mapNotNull null
+            val item = anchor.closest("li") ?: anchor
+            val episodeTitle = item.selectFirst(".epl-title, .ep-title, .title")?.text()?.trim().orEmpty()
                 .ifBlank { anchor.attr("title").trim() }
-            if (episodeTitle.isBlank()) return@mapNotNull null
-
+                .ifBlank { anchor.text().trim() }
+            val numberText = item.selectFirst(".epl-num, .ep-num, .num")?.text().orEmpty()
+                .ifBlank { episodeTitle }
             val number = Regex(
-                """(?i)(?:episode|eps?)[ ._:#-]*(\d+(?:\.\d+)?)"""
-            ).find(episodeTitle)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
-
+                """(?i)(?:episode|eps?|ep)[ ._:#-]*(\d+(?:\.\d+)?)"""
+            ).find("$numberText $episodeUrl")?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.toInt()
+                ?: return@mapNotNull null
+            val displayName = episodeTitle.ifBlank { "Episode $number" }
             newEpisode(episodeUrl) {
-                name = episodeTitle
+                name = displayName
                 episode = number
             }
-        }.distinctBy { it.data }
+        }.distinctBy { it.data }.sortedBy { it.episode ?: 0 }
 
         return newAnimeLoadResponse(title, url, TvType.Anime) {
             posterUrl = poster
@@ -197,7 +199,7 @@ class AnichinProvider : MainAPI() {
             val src = iframe.attr("src").trim()
             if (src.startsWith("http")) candidates.add(src) else if (src.startsWith("//")) candidates.add("https:$src")
         }
-        doc.select("select.mirror option").forEach { option ->
+        doc.select("select.mirror option, .mobius select option, select[name*=mirror] option, select[name*=server] option").forEach { option ->
             val encoded = option.attr("value").trim()
             if (encoded.isBlank()) return@forEach
             try {
@@ -207,6 +209,11 @@ class AnichinProvider : MainAPI() {
                 val url = iframe ?: Regex("""https?://[^\s"'<>]+""").find(decoded)?.value
                 if (!url.isNullOrBlank()) candidates.add(if (url.startsWith("//")) "https:$url" else url)
             } catch (_: Exception) { }
+        }
+
+        doc.select(".soraurlx a[href], #download a[href], .download a[href], a[href*='.mp4'], a[href*='.m3u8']").forEach { anchor ->
+            val raw = anchor.attr("href").trim()
+            if (raw.isNotBlank()) candidates.add(absolute(raw) ?: raw)
         }
 
         doc.select("[data-content]").forEach { payload ->
