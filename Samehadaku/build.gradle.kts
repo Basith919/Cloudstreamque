@@ -5,10 +5,18 @@ plugins {
 }
 
 android {
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
     namespace = "com.samehadaku"
     compileSdk = 35
     defaultConfig {
         minSdk = 21
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
     }
 }
 
