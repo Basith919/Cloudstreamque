@@ -9,7 +9,7 @@
             "Basith919"
         ],
         "description": "Provider AnimeKU: katalog, pencarian, poster, detail, daftar episode, dan player publik.",
-        "fileSize": 20037,
+        "fileSize": 20033,
         "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
         "language": "id",
         "tvTypes": [
@@ -18,6 +18,6 @@
         ],
         "iconUrl": "",
         "apiVersion": 1,
-        "fileHash": "sha256-ef01465ce2cfc8a8478e3208bbd5e2fbfa146cd901cea4f0843a3e611156cf17"
+        "fileHash": "sha256-dcd1c237c346235dbfa9254bbf3d5a2b51f8c10b7ce2dfd908668d3629a95796"
     }
 ]
