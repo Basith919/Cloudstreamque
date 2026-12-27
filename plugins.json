@@ -1,5 +1,26 @@
 [
     {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/AlqAnime.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "AlqAnime",
+        "internalName": "AlqAnime",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "AlqAnime: rilisan anime, pencarian, detail, episode, dan resolver mirror unduhan.",
+        "fileSize": 14909,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "Movie"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-97d16b637ab13f101981f54a87f315be1e9ab9b7be057affa78ea63f679cb536"
+    },
+    {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Anichin.cs3",
         "status": 2,
         "version": -1,
@@ -58,6 +79,27 @@
         "iconUrl": "",
         "apiVersion": 1,
         "fileHash": "sha256-a19a8846d9d018ac4ac8686229a4725a548085ed0bd60c322e7464c76553f00a"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/Donghive.cs3",
+        "status": 2,
+        "version": -1,
+        "name": "Donghive",
+        "internalName": "Donghive",
+        "authors": [
+            "Basith919"
+        ],
+        "description": "Donghive: katalog donghua, rilisan terbaru, pencarian, detail anime, daftar episode, dan resolver server.",
+        "fileSize": 18242,
+        "repositoryUrl": "https://github.com/Basith919/Cloudstreamque",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "Movie"
+        ],
+        "iconUrl": "",
+        "apiVersion": 1,
+        "fileHash": "sha256-5877c10db2ac1f268ac86e8a084ca0d496adc8ebceb2b2810921bc0e758c9656"
     },
     {
         "url": "https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/KuramaAnime.cs3",
