@@ -180,10 +180,7 @@ class OtakuDesuDigitalProvider : MainAPI() {
             element.attr("data-watch"),
             element.attr("data-target"),
             element.attr("data-player-url"),
-            element.attr("data-embed-url"),
-            element.attr("data-id"),
-            element.attr("data-value"),
-            element.attr("value")
+            element.attr("data-embed-url")
         ).firstOrNull { it.isNotBlank() }
         if (!raw.isNullOrBlank() && raw != "#" && !raw.startsWith("javascript:")) return absolute(raw)
         val onclick = element.attr("onclick")
