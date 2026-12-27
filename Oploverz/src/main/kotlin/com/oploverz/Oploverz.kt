@@ -78,8 +78,11 @@ class OploverzProvider : MainAPI() {
         val episodes = (0 until rows.length()).mapNotNull { i ->
             val row = rows.optJSONObject(i) ?: return@mapNotNull null
             val number = row.optString("episodeNumber").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            newEpisode("$apiUrl/api/series/$slug/episodes/$number") {
-                name = "Episode $number"
+            val streamData = JSONObject()
+                .put("streamUrl", row.optJSONArray("streamUrl") ?: JSONArray())
+                .toString()
+            newEpisode(streamData) {
+                name = row.optString("title").ifBlank { "Episode $number" }
                 episode = number.toFloatOrNull()?.toInt()
             }
         }.distinctBy { it.data }.sortedBy { it.episode ?: 0 }
@@ -97,8 +100,10 @@ class OploverzProvider : MainAPI() {
     }
 
     override suspend fun loadLinks(data: String, isCasting: Boolean, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit): Boolean {
-        val detail = api(data).optJSONObject("data") ?: return false
-        val streams = detail.optJSONArray("streamUrl") ?: JSONArray()
+        val detail = try { JSONObject(data) } catch (_: Exception) { return false }
+        val streams = detail.optJSONArray("streamUrl")
+            ?: detail.optJSONArray("stream_url")
+            ?: JSONArray()
         var found = false
         for (i in 0 until streams.length()) {
             val stream = streams.optJSONObject(i) ?: continue
