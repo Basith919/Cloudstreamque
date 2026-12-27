@@ -77,7 +77,7 @@ class DonghiveProvider : MainAPI() {
         val base = absolute(request.data) ?: return null
         val url = when {
             page <= 1 -> base
-            base.contains("page=") -> base.replace(Regex("page=\d+"), "page=$page")
+            base.contains("page=") -> base.replace(Regex("page=\\d+"), "page=$page")
             base.endsWith("/") -> "${base}page/$page/"
             else -> "${base.trimEnd('/')}/page/$page/"
         }
