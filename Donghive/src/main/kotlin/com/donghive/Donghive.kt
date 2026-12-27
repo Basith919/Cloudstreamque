@@ -179,7 +179,7 @@ class DonghiveProvider : MainAPI() {
         }
         val episodes = episodeAnchors.mapNotNull { a ->
             val href = absolute(a.attr("href")) ?: return@mapNotNull null
-            if (!href.startsWith("\${mainUrl}/") || href == url || href.contains("/anime/")) return@mapNotNull null
+            if (!href.startsWith("${mainUrl}/") || href == url || href.contains("/anime/")) return@mapNotNull null
             val item = a.closest("li") ?: a
             val label = item.selectFirst(".epl-title, .ep-title, .title")?.text()?.trim().orEmpty()
                 .ifBlank { a.attr("title").trim() }
@@ -193,7 +193,7 @@ class DonghiveProvider : MainAPI() {
 
         val finalEpisodes = if (episodes.isNotEmpty()) episodes else if (isEpisodePage) {
             listOf(newEpisode(url) {
-                name = "Episode \${episodeNumber(pageTitle) ?: episodeNumber(url) ?: 1}"
+                name = "Episode ${episodeNumber(pageTitle) ?: episodeNumber(url) ?: 1}"
                 episode = episodeNumber(pageTitle) ?: episodeNumber(url) ?: 1
             })
         } else emptyList()
@@ -232,7 +232,7 @@ class DonghiveProvider : MainAPI() {
                     if (raw.isNotBlank()) {
                         val resolved = absolute(raw) ?: raw
                         val label = el.parent()?.selectFirst(".name, span, strong")?.text()?.trim()
-                            .orEmpty().ifBlank { "Server \${index + 1}" }
+                            .orEmpty().ifBlank { "Server ${index + 1}" }
                         candidates.add(label to resolved)
                     }
                 }
@@ -247,7 +247,7 @@ class DonghiveProvider : MainAPI() {
                         it.attr("src").ifBlank { it.attr("data-src") }
                     } ?: Regex("""https?://[^\s"'<>]+""").find(decoded)?.value
                     if (!raw.isNullOrBlank()) {
-                        val label = option.text().trim().ifBlank { "Mirror \${index + 1}" }
+                        val label = option.text().trim().ifBlank { "Mirror ${index + 1}" }
                         candidates.add(label to (absolute(raw) ?: raw))
                     }
                 }
@@ -261,7 +261,7 @@ class DonghiveProvider : MainAPI() {
                 doc.select("[data-embed], [data-url], [data-video], [data-iframe]").forEachIndexed { index, el ->
                     val raw = el.attr("data-embed").ifBlank { el.attr("data-url") }
                         .ifBlank { el.attr("data-video") }.ifBlank { el.attr("data-iframe") }.trim()
-                    if (raw.isNotBlank()) candidates.add("Server \${index + 1}" to (absolute(raw) ?: raw))
+                    if (raw.isNotBlank()) candidates.add("Server ${index + 1}" to (absolute(raw) ?: raw))
                 }
             } catch (_: Exception) { }
         }
