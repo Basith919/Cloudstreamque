@@ -82,10 +82,19 @@ class OploverzProvider : MainAPI() {
         val title = cardTitle(card).ifBlank { cardTitle(anchor) }.ifBlank { return null }
         val poster = card.selectFirst("img[itemprop=image], img")?.let { img ->
             img.attr("data-src").ifBlank { img.attr("data-lazy-src") }
-                .ifBlank { img.attr("data-original") }.ifBlank { img.attr("src") }
+                .ifBlank { img.attr("data-original") }
+                .ifBlank { img.attr("data-original-src") }
+                .ifBlank { img.attr("data-srcset").substringBefore(",").substringBefore(" ") }
+                .ifBlank { img.attr("data-lazy-srcset").substringBefore(",").substringBefore(" ") }
+                .ifBlank { img.attr("srcset").substringBefore(",").substringBefore(" ") }
+                .ifBlank { img.attr("data-cfsrc") }
+                .ifBlank { img.attr("data-poster") }
+                .ifBlank { img.attr("data-bg") }
+                .ifBlank { img.attr("src") }
         }
         return newAnimeSearchResponse(title, properAnimeLink(href), TvType.Anime) {
-            posterUrl = absolute(poster)
+            posterUrl = absolute(poster ?: Regex("""url\(['"]?(.*?)['"]?\)""").find(card.attr("style"))?.groupValues?.getOrNull(1)
+                ?: card.selectFirst("[style*=background]")?.attr("style")?.let { Regex("""url\(['"]?(.*?)['"]?\)""").find(it)?.groupValues?.getOrNull(1) })
         }
     }
 
@@ -159,7 +168,7 @@ class OploverzProvider : MainAPI() {
         val embeds = linkedSetOf<Pair<String, String>>()
         val playerElements = doc.select(
             "div#server ul li div, #server li div[data-post], .server-list li div[data-post], " +
-                ".mirrorstream li div[data-post], [data-embed]"
+                ".mirrorstream li div[data-post], [data-embed], [data-src], [data-id][data-nume], [data-post][data-nume]"
         )
         for ((index, item) in playerElements.withIndex()) {
             val label = item.selectFirst("span, strong")?.text()?.trim().orEmpty().ifBlank { "Server " + (index + 1) }
@@ -185,9 +194,14 @@ class OploverzProvider : MainAPI() {
             } catch (_: Exception) { }
         }
 
-        doc.select("iframe[src], iframe[data-src], video source[src], video[src]").forEachIndexed { index, el ->
-            val raw = el.attr("src").ifBlank { el.attr("data-src") }.trim()
-            if (raw.isNotBlank()) embeds.add("Player " + (index + 1) to (absolute(raw) ?: raw))
+        doc.select("iframe[src], iframe[data-src], video source[src], video[src], source[src], " +
+            "a[href*='puterin'], a[href*='/e/'], a[href*='embed'], a[href*='stream'], a[href*='.mp4'], a[href*='.m3u8'], " +
+            "select option[value], .mirror a[href], .server a[href], .player a[href]").forEachIndexed { index, el ->
+            val raw = el.attr("src").ifBlank { el.attr("data-src") }.ifBlank { el.attr("data-embed") }.ifBlank { el.attr("data-video") }.ifBlank { el.attr("value") }.ifBlank { el.attr("href") }.trim()
+            if (raw.isNotBlank()) {
+                val label = el.text().trim().ifBlank { el.attr("title").ifBlank { "Player " + (index + 1) } }
+                embeds.add(label to (absolute(raw) ?: raw))
+            }
         }
         doc.select("#download tr, .download tr, .download-list tr").forEach { row ->
             val quality = row.selectFirst("strong, th, .quality")?.text()?.trim().orEmpty()
