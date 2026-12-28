@@ -18,3 +18,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "Cloudstreamque"
 include(":AnimeKU")
+
+// Auto-include provider modules added to this repository.
+rootDir.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
+    if (dir.name != "AnimeKU" && File(dir, "build.gradle.kts").isFile) include(":${dir.name}")
+}

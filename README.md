@@ -1,26 +1,43 @@
 # Cloudstreamque
 
-Repository provider CloudStream.
+Repository ekstensi CloudStream untuk anime dan donghua dengan subtitle Indonesia.
 
-## Provider
+## Daftar provider
 
-- **AnimeKU** — https://animeku.im/
+| Provider | Konten |
+|---|---|
+| AnimeKU | Anime / Movie (dipertahankan) |
+| Alqanime | Anime / Donghua |
+| Anichin | Donghua |
+| Animasu | Anime / Donghua |
+| Animein | Anime (API) |
+| AnimeSail | Anime / Donghua |
+| Animexin | Donghua |
+| AnoBoy | Anime |
+| Donghub | Donghua |
+| Dubbindo | Anime / Movie / Series |
+| Kuramanime | Anime |
+| Kuronime | Anime |
+| Nimegami | Anime |
+| NontonAnimeID | Anime |
+| OtakuDesu | Anime |
+| Samehadaku | Anime |
+| Winbu | Anime / Donghua / Movie / Series |
 
-## Fitur
+**NekoPoi tidak disertakan.** Sebanyak 16 provider dari AnimeX ditambahkan; AnimeKU yang sudah ada tetap dipertahankan.
 
-- Katalog dan pencarian anime.
-- Kategori Movie AnimeKU menggunakan rute `/type-anime/movie/`.
-- Poster, sinopsis, genre, dan metadata.
-- Daftar episode berdasarkan tautan episode yang tersedia pada halaman anime.
-- Penerusan tautan player/embed publik melalui extractor CloudStream. Tidak melakukan bypass DRM atau proteksi akses.
+## Instalasi
+
+Tambahkan repository ini di CloudStream:
+
+`https://raw.githubusercontent.com/Basith919/Cloudstreamque/builds/repo.json`
 
 ## Build
 
-Memerlukan JDK 17 dan Android SDK.
+Gunakan JDK 21 dan Gradle. Jalankan `gradle make makePluginsJson` dari root repository. GitHub Actions membangun seluruh 17 modul pada Pull Request; hasil `.cs3` dan `plugins.json` diterbitkan ke branch `builds` setelah perubahan masuk ke `main`.
 
-```bash
-gradle :AnimeKU:make
-gradle make makePluginsJson
-```
+## Lisensi dan atribusi
 
-Paket `.cs3` dipublikasikan melalui GitHub Actions setelah proses build berhasil.
+Provider yang diimpor berasal dari [HatsuneMikuUwU/AnimeX](https://github.com/HatsuneMikuUwU/AnimeX). README upstream menyatakan GNU GPL versi 3 atau versi lebih baru (GPL-3.0-or-later). Header sumber dan atribusi penulis pada modul upstream dipertahankan. Lihat `LICENSE` dan `NOTICE.md`.
+
+AnimeKU adalah modul yang telah ada di Cloudstreamque dan tetap dipertahankan.
