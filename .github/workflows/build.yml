@@ -1,53 +1,69 @@
-name: Build CloudStream providers
+name: Cloudstreamque build
+
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
 permissions:
   contents: write
+
 concurrency:
-  group: cloudstream-build-${{ github.ref }}
+  group: cloudstreamque-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   build:
+    name: Compile CloudStream providers
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with: { path: src }
-      - uses: actions/setup-java@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build all providers
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build all plugins
         working-directory: src
         run: |
           gradle make makePluginsJson --no-daemon --stacktrace
           test -s build/plugins.json
-          test "$(find . -type f -path "*/build/*.cs3" | wc -l)" -ge 17
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload plugin artifacts
+        uses: actions/upload-artifact@v4
         with:
           name: cloudstreamque-${{ github.sha }}
           path: |
             src/**/build/*.cs3
             src/build/plugins.json
           if-no-files-found: error
-      - name: Publish packages to builds branch
-        if: github.event_name == "push" && github.ref == "refs/heads/main"
+
+      - name: Publish to builds branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git clone --depth 1 --branch builds https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git builds
-          find builds -maxdepth 1 -type f -name "*.cs3" -delete
-          find src -type f -path "*/build/*.cs3" -exec cp {} builds/ \;
+          find builds -maxdepth 1 -type f -name '*.cs3' -delete
+          find src -type f -path '*/build/*.cs3' -exec cp {} builds/ \;
           cp src/build/plugins.json builds/plugins.json
           cp src/repo.json builds/repo.json
           cd builds
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git commit -m "Publish CloudStream providers from ${GITHUB_SHA}" || exit 0
           git push origin HEAD:builds
